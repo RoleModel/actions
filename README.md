@@ -218,6 +218,7 @@ steps:
 - `failure-screenshot-dir`: the directory where your test runner saves screenshots on failure. Default: `tmp/capybara`
 - `js_lint_command`: JS linting command to run (omit to skip)
 - `playwright`: Install the Playwright Chromium browser (for apps using capybara-playwright-driver). Default: `false`
+- `postgres_image`: Postgres Docker image, without a tag. For pgvector, set it to `pgvector/pgvector` and `postgres_version` to a tag such as `pg17`. Default: `postgres`
 - `postgres_version`: Postgres Docker image version tag. Default: `"17"`
 - `project-stats`: Run `bin/rails stats` and post the results to the job summary. Default: `true`
 - `rubocop_command`: Rubocop command to run (omit to skip)
