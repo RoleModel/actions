@@ -1,8 +1,16 @@
 # RoleModel/actions
 
-## [v3.14.0] Oct 26, 2026
+## [v3.15.0] Dec 1, 2026
 
 - `changelog-entry` can take its notes from a section of the merged pull request's description, through the new opt-in `pull-request-section` input. A repository that releases on every merge can keep changelog notes out of pull request diffs, so two open pull requests no longer collide on the changelog or guess the same version. Callers that leave it blank are unaffected.
+
+## [v3.14.0] Dec 1, 2026
+
+- Add a `postgres_image` input to `rails-ci.yml`, so an app can run its specs against a Postgres image with extensions built in. Set `postgres_image: pgvector/pgvector` and `postgres_version: pg17` for pgvector. The default, `postgres`, keeps the image every app uses today.
+
+## [v3.13.3] Oct 26, 2026
+
+- `rails-ci.yml` installs `apt_packages` with `NEEDRESTART_MODE=l`, so needrestart lists the services it would restart instead of restarting them. It restarted `systemd-resolved` and `systemd-networkd`, and a background step that made a network call at that moment failed with `lookup api.github.com ... connection refused` (the Brakeman step's reviewdog check run was the usual one). In a systemd container, 10 package reinstalls restarted the resolver every time and failed 9 lookups; with the change, none.
 
 ## [v3.13.2] Oct 20, 2026
 
