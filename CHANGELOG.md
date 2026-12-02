@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.15.3] Dec 2, 2026
+
+- `rails-ci` balances parallel spec groups using the default branch's latest runtimes. It used to prefer the branch's own last run, however old, so a long-lived or rebased branch was split using months-old timings and a couple of groups ran a minute past the rest.
+
 ## [v3.15.2] Dec 2, 2026
 
 - `rails-ci.yml`, `linting-and-non-system-tests` and `system-tests` call `test-cleanup` and `test-runtime-analyzer` at `@v3` instead of `@v1`. The `v1` tag of `test-cleanup` still used `actions/upload-artifact@v4`, which targets Node 20 and printed GitHub's Node 20 deprecation warning plus Node's `punycode` and `url.parse()` warnings on every run. Both actions take the same inputs at `v3`.
@@ -136,6 +140,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.15.3]: https://github.com/RoleModel/actions/releases/tag/v3.15.3
 [v3.15.2]: https://github.com/RoleModel/actions/releases/tag/v3.15.2
 [v3.15.1]: https://github.com/RoleModel/actions/releases/tag/v3.15.1
 [v3.11.2]: https://github.com/RoleModel/actions/releases/tag/v3.11.2
