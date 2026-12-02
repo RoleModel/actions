@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.15.0] Dec 1, 2026
+
+- `changelog-entry` can take its notes from a section of the merged pull request's description, through the new opt-in `pull-request-section` input. A repository that releases on every merge can keep changelog notes out of pull request diffs, so two open pull requests no longer collide on the changelog or guess the same version. Callers that leave it blank are unaffected.
+
 ## [v3.14.0] Dec 1, 2026
 
 - Add a `postgres_image` input to `rails-ci.yml`, so an app can run its specs against a Postgres image with extensions built in. Set `postgres_image: pgvector/pgvector` and `postgres_version: pg17` for pgvector. The default, `postgres`, keeps the image every app uses today.
