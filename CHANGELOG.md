@@ -1,9 +1,8 @@
 # RoleModel/actions
 
-## [v3.13.4] Nov 12, 2026
+## [v3.14.0] Dec 1, 2026
 
-- `rails-ci.yml`, `linting-and-non-system-tests` and `system-tests` call `test-cleanup` and `test-runtime-analyzer` at `@v3` instead of `@v1`. The `v1` tag of `test-cleanup` still used `actions/upload-artifact@v4`, which targets Node 20 and printed GitHub's Node 20 deprecation warning plus Node's `punycode` and `url.parse()` warnings on every run. Both actions take the same inputs at `v3`.
-- `rails-ci.yml` publishes the Project Stats check with `actions/github-script@v9` instead of `@v7`, which also targeted Node 20.
+- Add a `postgres_image` input to `rails-ci.yml`, so an app can run its specs against a Postgres image with extensions built in. Set `postgres_image: pgvector/pgvector` and `postgres_version: pg17` for pgvector. The default, `postgres`, keeps the image every app uses today.
 
 ## [v3.13.3] Oct 26, 2026
 
