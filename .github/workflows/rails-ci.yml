@@ -39,6 +39,11 @@ on:
         type: boolean
         default: false
 
+      postgres_image:
+        description: Postgres Docker image, without a tag. Use pgvector/pgvector for an app that needs pgvector.
+        type: string
+        default: postgres
+
       postgres_version:
         description: Postgres Docker image version tag
         type: string
@@ -99,7 +104,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:${{ inputs.postgres_version }}
+        image: ${{ inputs.postgres_image }}:${{ inputs.postgres_version }}
         ports:
           - "5432:5432"
         env:
@@ -137,7 +142,9 @@ jobs:
         id: install-apt
         run: |
           if [ -n "${{ inputs.apt_packages }}" ]; then
-            sudo apt-get update && sudo apt-get install -y ${{ inputs.apt_packages }}
+            # Services needrestart restarts after the install include systemd-resolved, which fails DNS lookups
+            # in the background steps for a moment. Listing them instead leaves the runner as it is.
+            sudo apt-get update && sudo env NEEDRESTART_MODE=l DEBIAN_FRONTEND=noninteractive apt-get install -y ${{ inputs.apt_packages }}
           fi
         background: true
 
