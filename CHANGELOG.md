@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.16.0] Dec 2, 2026
+
+- `rails-ci.yml` sets `PGHOST`, `PGUSER` and `PGPASSWORD` for the Postgres service, so a `database.yml` that leaves the host and credentials unset, like a stock `rails new` one, connects in CI without a CI-only block. `POSTGRES_USER` and `POSTGRES_PASSWORD` are still set.
+
 ## [v3.15.3] Dec 2, 2026
 
 - `rails-ci` balances parallel spec groups using the default branch's latest runtimes. It used to prefer the branch's own last run, however old, so a long-lived or rebased branch was split using months-old timings and a couple of groups ran a minute past the rest.
@@ -140,6 +144,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.16.0]: https://github.com/RoleModel/actions/releases/tag/v3.16.0
 [v3.15.3]: https://github.com/RoleModel/actions/releases/tag/v3.15.3
 [v3.15.2]: https://github.com/RoleModel/actions/releases/tag/v3.15.2
 [v3.15.1]: https://github.com/RoleModel/actions/releases/tag/v3.15.1
