@@ -39,7 +39,7 @@ Example:
 
 ## staging-auto-merge
 
-Use this action to maintain a `staging` branch with the changes from all open PRs labeled `Staging`. This is recommended to be used with a workflow that auto-deploys the `staging` branch.
+Use this action to maintain a `staging` branch with the changes from all open PRs labeled `Staging`. This is recommended to be used with a workflow that auto-deploys the `staging` branch. Most apps should call the [Maintain Staging reusable workflow](#maintain-staging-reusable-workflow), which wraps this action.
 
 If a PR cannot be merged cleanly, the action comments on the PR with conflict details and removes the `Staging` label.
 
@@ -49,6 +49,34 @@ Inputs:
 
 - `github-token`: GitHub token used to list/update pull requests. Default: `${{ github.token }}`
 - `primary-branch`: Branch used as the reset base before staged merges. Default: `main`
+- `merge-drivers`: [Git merge drivers](https://git-scm.com/docs/gitattributes#_defining_a_custom_merge_driver) to use while merging, as a YAML list. Default: none
+
+### Merge drivers
+
+A merge driver resolves conflicts git can't, such as two PRs that each bump the same version line. Each entry in `merge-drivers` is either the name of a built-in driver or a mapping for a custom one. You can list several and mix both kinds.
+
+Built-in drivers:
+
+- `railsschema`: for `db/schema.rb`. Two PRs that each add a migration both change the `define(version: …)` line. This sets that line to the newest version, then merges the rest of the file as git normally would, so a real schema conflict still fails.
+
+A custom driver is a mapping with:
+
+- `name`: letters, numbers, `-` and `_`; can't be a built-in driver's name
+- `files`: a [gitattributes pattern](https://git-scm.com/docs/gitattributes#_description) or a list of them
+- `script`: the driver itself, run with bash unless it starts with a `#!`. Git calls it with the base, ours, and theirs versions of the file, the conflict marker size, and the file's path. It writes the result to ours (`$2`) and exits non-zero to leave a conflict.
+
+A built-in driver given as a mapping takes `files` to apply it to other files.
+
+```yaml
+merge-drivers: |
+  - name: railsschema
+    files: [db/schema.rb, db/animals_schema.rb]
+  - name: lockfile
+    files: [Gemfile.lock, yarn.lock]
+    script: exec bin/merge-lockfile "$@" # a script committed in the app
+```
+
+The action registers drivers in `.git/info/attributes` and the checkout's git config, so nothing is committed to `staging`.
 
 Example:
 
@@ -83,7 +111,48 @@ jobs:
 
       - name: Rebuild staging branch
         uses: RoleModel/actions/staging-auto-merge@v3
+        with:
+          merge-drivers: railsschema
 ```
+
+## Maintain Staging (reusable workflow)
+
+`.github/workflows/maintain-staging.yml` is a `workflow_call` reusable workflow that runs `staging-auto-merge` with the trigger filter, checkout, and concurrency it needs. Runs happen one at a time.
+
+```yaml
+# .github/workflows/maintain-staging.yml
+name: Maintain Staging Branch
+
+on:
+  pull_request:
+    types: [labeled, unlabeled, closed, synchronize]
+
+jobs:
+  staging:
+    uses: RoleModel/actions/.github/workflows/maintain-staging.yml@v3
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: write
+    with:
+      primary-branch: main
+    secrets:
+      deploy-key: ${{ secrets.AUTOMATED_COMMITS_KEY }}
+```
+
+The caller must grant every permission the reusable job declares; if it grants less, the run fails at startup with no logs.
+
+Inputs:
+
+- `primary-branch`: Branch the staging branch is rebuilt from. Default: `main`
+- `merge-drivers`: Passed to `staging-auto-merge`; see [Merge drivers](#merge-drivers). Pass `[]` for none. Default: `railsschema`
+- `runner`: Runner to use. Default: `ubuntu-latest`
+
+Secrets:
+
+- `deploy-key`*: SSH deploy key with write access. A push with the default `GITHUB_TOKEN` doesn't trigger other workflows, so pushing with this key is what lets the push to `staging` start a deploy.
+
+The repository needs a `staging` branch and a `Staging` label.
 
 ## Release (reusable workflow)
 

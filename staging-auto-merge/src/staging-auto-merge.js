@@ -1,7 +1,11 @@
+import { appendFile, mkdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { exec as actionsExec } from '@actions/exec'
+import { attributeLines, driverCommand, writeDriverScripts } from './merge-drivers.js'
 
 export default class StagingAutoMerge {
-  constructor(octokit, primaryBranch, repo, logger = console) {
+  constructor(octokit, primaryBranch, repo, logger = console, { mergeDrivers = [], scriptDir } = {}) {
     if (!primaryBranch) {
       throw new Error('Primary branch is required.')
     }
@@ -14,11 +18,14 @@ export default class StagingAutoMerge {
     this.logger = logger
     this.primaryBranch = primaryBranch
     this.repo = repo
+    this.mergeDrivers = mergeDrivers
+    this.scriptDir = scriptDir ?? join(process.env.RUNNER_TEMP || tmpdir(), 'staging-auto-merge-drivers')
   }
 
   async run() {
     await this.validateStagingLabel()
     await this.configureGitUser()
+    await this.configureMergeDrivers()
     await this.resetToPrimaryBranch()
     await this.mergeStagedPullRequests()
     await this.pushChanges()
@@ -28,6 +35,25 @@ export default class StagingAutoMerge {
   async configureGitUser() {
     await this.exec('git config --global user.email "github-actions@github.com"')
     await this.exec('git config --global user.name "github-actions"')
+  }
+
+  // Registers the merge drivers in this checkout only: .git/info/attributes
+  // and local git config, so nothing is committed to staging.
+  async configureMergeDrivers() {
+    if (!this.mergeDrivers.length) return
+
+    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir)
+
+    for (const driver of drivers) {
+      await this.exec('git', ['config', `merge.${driver.name}.name`, driver.description])
+      await this.exec('git', ['config', `merge.${driver.name}.driver`, driverCommand(driver.path)])
+    }
+
+    const attributesPath = (await this.execOutput('git', ['rev-parse', '--path-format=absolute', '--git-path', 'info/attributes'])).trim()
+    await mkdir(dirname(attributesPath), { recursive: true })
+    await appendFile(attributesPath, `${attributeLines(drivers).join('\n')}\n`)
+
+    this.logger.info('Merge drivers: ', drivers.map((driver) => driver.name).join(', '))
   }
 
   async resetToPrimaryBranch() {
@@ -113,6 +139,18 @@ export default class StagingAutoMerge {
 
   async exec(command, args, options) {
     return actionsExec(command, args, options)
+  }
+
+  async execOutput(command, args) {
+    let output = ''
+    await this.exec(command, args, {
+      listeners: {
+        stdout: (data) => {
+          output += data.toString()
+        },
+      },
+    })
+    return output
   }
 
   extractFilenamesFromConflicts(logText) {
