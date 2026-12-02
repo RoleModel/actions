@@ -1,5 +1,10 @@
 # RoleModel/actions
 
+## [v3.15.2] Dec 2, 2026
+
+- `rails-ci.yml`, `linting-and-non-system-tests` and `system-tests` call `test-cleanup` and `test-runtime-analyzer` at `@v3` instead of `@v1`. The `v1` tag of `test-cleanup` still used `actions/upload-artifact@v4`, which targets Node 20 and printed GitHub's Node 20 deprecation warning plus Node's `punycode` and `url.parse()` warnings on every run. Both actions take the same inputs at `v3`.
+- `rails-ci.yml` publishes the Project Stats check with `actions/github-script@v9` instead of `@v7`, which also targeted Node 20.
+
 ## [v3.15.1] Dec 2, 2026
 
 - Releases now write their own `CHANGELOG.md` entry from the merged pull request's **Changelog** section, falling back to Unreleased notes and then the commit subjects. Pull requests no longer edit `CHANGELOG.md`.
@@ -131,6 +136,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.15.2]: https://github.com/RoleModel/actions/releases/tag/v3.15.2
 [v3.15.1]: https://github.com/RoleModel/actions/releases/tag/v3.15.1
 [v3.11.2]: https://github.com/RoleModel/actions/releases/tag/v3.11.2
 [v3.11.1]: https://github.com/RoleModel/actions/releases/tag/v3.11.1
