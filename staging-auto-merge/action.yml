@@ -12,6 +12,15 @@ inputs:
     required: false
     default: main
 
+  merge-drivers:
+    description: >
+      Git merge drivers to use while merging pull requests, as a YAML list.
+      Each entry is the name of a built-in driver (railsschema) or a mapping
+      with name, files (a pattern or list of patterns) and script (a custom
+      driver, called with base, ours, theirs, marker size and path). Default: none.
+    required: false
+    default: ''
+
 runs:
   using: node24
   main: dist/index.js

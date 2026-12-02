@@ -1,0 +1,56 @@
+name: Maintain Staging
+
+# Rebuilds the staging branch from the primary branch plus every open pull request labeled "Staging". Call it on
+# pull_request events (labeled, unlabeled, closed, synchronize); it runs only when the event can change staging.
+# A pull request that won't merge loses the label and gets a comment listing the conflicts.
+
+on:
+  workflow_call:
+    inputs:
+      primary-branch:
+        description: Branch the staging branch is rebuilt from.
+        type: string
+        default: main
+
+      merge-drivers:
+        description: >
+          Git merge drivers for staging-auto-merge, as a YAML list. See its `merge-drivers` input. Pass `[]` for
+          none.
+        type: string
+        default: railsschema
+
+      runner:
+        description: Runner to use
+        type: string
+        default: ubuntu-latest
+
+    secrets:
+      deploy-key:
+        description: >
+          SSH deploy key with write access. A push made with the default GITHUB_TOKEN doesn't trigger other
+          workflows, so pushing with this key is what lets the push to staging start a deploy.
+        required: true
+
+jobs:
+  rebuild:
+    name: Rebuild Staging
+    if: contains(github.event.pull_request.labels.*.name, 'Staging') || github.event.label.name == 'Staging' || (github.event.action == 'closed' && github.event.pull_request.merged)
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 5
+    concurrency:
+      group: maintain-staging
+    permissions:
+      contents: write
+      issues: read # finds closed pull requests that still carry the Staging label
+      pull-requests: write # comments on and unlabels pull requests that won't merge
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: staging
+          fetch-depth: 0
+          ssh-key: ${{ secrets.deploy-key }}
+
+      - uses: RoleModel/actions/staging-auto-merge@v3
+        with:
+          primary-branch: ${{ inputs.primary-branch }}
+          merge-drivers: ${{ inputs.merge-drivers }}
