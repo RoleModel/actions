@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { exec as actionsExec } from '@actions/exec'
+import { getExecOutput } from '@actions/exec'
 import StagingAutoMerge from '../src/staging-auto-merge.js'
 import MergeDrivers from '../src/merge-drivers.js'
 
@@ -126,7 +126,7 @@ describe('merging with configured drivers', () => {
       scriptDir,
     })
     stagingAutoMerge.exec = (command, args, options = {}) =>
-      actionsExec(command, args, { ...options, cwd: repo, env, silent: true })
+      getExecOutput(command, args, { ...options, cwd: repo, env, silent: true })
     stagingAutoMerge.mergeDrivers.validate()
     await stagingAutoMerge.mergeDrivers.install()
   }

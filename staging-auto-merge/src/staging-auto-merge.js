@@ -1,4 +1,4 @@
-import { exec as actionsExec } from '@actions/exec'
+import { getExecOutput } from '@actions/exec'
 import MergeDrivers from './merge-drivers.js'
 
 export default class StagingAutoMerge {
@@ -51,50 +51,90 @@ export default class StagingAutoMerge {
   }
 
   async mergeStagedPullRequests() {
-    const pullRequests = await this.octokit.paginate(this.octokit.rest.pulls.list, {
+    const openPullRequests = await this.octokit.paginate(this.octokit.rest.pulls.list, {
       ...this.repo,
       state: 'open',
       sort: 'created',
       direction: 'asc',
       per_page: 100,
     })
+    const stagedPullRequests = openPullRequests.filter((pr) => this.hasStagingLabel(pr.labels))
 
-    for (const pr of pullRequests) {
-      if (this.hasStagingLabel(pr.labels)) {
-        await this.mergePullRequest(pr)
-      }
+    this.openPullRequestsByHead = new Map(openPullRequests.map((pr) => [pr.head.ref, pr]))
+    this.stagedPullRequestsByHead = new Map(stagedPullRequests.map((pr) => [pr.head.ref, pr]))
+    this.stagedPullRequestCountsByBase = new Map()
+    for (const pr of stagedPullRequests) {
+      const count = this.stagedPullRequestCountsByBase.get(pr.base.ref) ?? 0
+      this.stagedPullRequestCountsByBase.set(pr.base.ref, count + 1)
+    }
+    this.mergedBranches = new Map()
+
+    for (const pr of stagedPullRequests) {
+      await this.mergePullRequest(pr)
     }
   }
 
+  // Merges a staged pull request, merging its base branch first when the base is staged too or
+  // is shared by several staged pull requests. The pull request then adds only its own commits.
   async mergePullRequest(pr) {
-    const { title, number, head: { ref: branch } } = pr
-    let execOutput = ''
-    let execError = ''
-    const options = {
-      listeners: {
-        stdout: (data) => {
-          execOutput += data.toString()
-        },
-        stderr: (data) => {
-          execError += data.toString()
-        },
-      },
-    }
+    const { title, number, head: { ref: branch }, base: { ref: baseBranch } } = pr
+    if (this.mergedBranches.has(branch)) return this.mergedBranches.get(branch)
 
-    try {
-      await this.exec('git', ['merge', `origin/${branch}`, '--squash', '--verbose'], options)
-      await this.exec('git', ['commit', '-m', title])
-    } catch (error) {
-      await this.abortMerge()
-      await this.createMergeConflictComment(number, execOutput, execError)
-      await this.removeStagingLabel(number)
-    }
+    // Marks the branch before merging its base, so a cycle of base branches ends.
+    this.mergedBranches.set(branch, false)
+    const baseMerged = await this.mergeBaseBranch(baseBranch)
+    const merged = await this.squashMerge({ branch, title, number, since: baseMerged ? baseBranch : null })
+    this.mergedBranches.set(branch, merged)
+    return merged
   }
 
-  async abortMerge() {
-    await this.exec('git restore --staged .')
-    await this.exec('git restore .')
-    await this.exec('git clean -df')
+  async mergeBaseBranch(branch) {
+    if (branch === this.primaryBranch) return false
+
+    const stagedPullRequest = this.stagedPullRequestsByHead.get(branch)
+    if (stagedPullRequest) return this.mergePullRequest(stagedPullRequest)
+
+    if ((this.stagedPullRequestCountsByBase.get(branch) ?? 0) < 2) return false
+
+    if (!this.mergedBranches.has(branch)) {
+      const title = this.openPullRequestsByHead.get(branch)?.title ?? `Merge branch '${branch}'`
+      this.mergedBranches.set(branch, await this.squashMerge({ branch, title }))
+    }
+    return this.mergedBranches.get(branch)
+  }
+
+  // Squashes origin/<branch> onto HEAD as one commit. With `since`, only the commits on the branch
+  // that aren't on origin/<since> are applied. On a conflict, comments on the pull request `number`
+  // (if any) and removes its staging label.
+  async squashMerge({ branch, title, number, since }) {
+    const args = ['merge-tree', '--write-tree']
+    if (since) {
+      const { stdout } = await this.exec('git', ['merge-base', `origin/${since}`, `origin/${branch}`])
+      args.push(`--merge-base=${stdout.trim()}`)
+    }
+    args.push('HEAD', `origin/${branch}`)
+
+    this.logger.info(since ? `Merging ${branch} (commits not on ${since})` : `Merging ${branch}`)
+    const { exitCode, stdout, stderr } = await this.exec('git', args, { ignoreReturnCode: true })
+
+    if (exitCode !== 0) {
+      if (number) {
+        await this.createMergeConflictComment(number, stdout, stderr)
+        await this.removeStagingLabel(number)
+      }
+      return false
+    }
+
+    await this.commitTree(stdout.split('\n')[0].trim(), title)
+    return true
+  }
+
+  async commitTree(tree, message) {
+    const { stdout: headTree } = await this.exec('git', ['rev-parse', 'HEAD^{tree}'])
+    if (headTree.trim() === tree) return
+
+    const { stdout: commit } = await this.exec('git', ['commit-tree', tree, '-p', 'HEAD', '-m', message])
+    await this.exec('git', ['reset', '--hard', commit.trim()])
   }
 
   async pushChanges() {
@@ -118,19 +158,12 @@ export default class StagingAutoMerge {
   }
 
   async exec(command, args, options) {
-    return actionsExec(command, args, options)
+    return getExecOutput(command, args, options)
   }
 
   async execOutput(command, args) {
-    let output = ''
-    await this.exec(command, args, {
-      listeners: {
-        stdout: (data) => {
-          output += data.toString()
-        },
-      },
-    })
-    return output
+    const { stdout } = await this.exec(command, args)
+    return stdout
   }
 
   extractFilenamesFromConflicts(logText) {

@@ -59,6 +59,7 @@ describe('StagingAutoMerge', () => {
           number: 12,
           labels: [{ name: 'staging' }],
           head: { ref: 'feature-branch' },
+          base: { ref: 'main' },
         },
       ]
       const closedLabeled = [
@@ -70,17 +71,16 @@ describe('StagingAutoMerge', () => {
       octokit.rest.issues.listForRepo.mockImplementation(pagesOf(closedLabeled))
 
       const stagingAutoMerge = new StagingAutoMerge(octokit, primaryBranch, repo, logger)
-      const execMock = vi.fn().mockResolvedValue(undefined)
+      const execMock = vi.fn().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' })
       stagingAutoMerge.exec = execMock
 
       await stagingAutoMerge.run()
 
       expect(execMock).toHaveBeenCalledWith(
         'git',
-        ['merge', 'origin/feature-branch', '--squash', '--verbose'],
+        ['merge-tree', '--write-tree', 'HEAD', 'origin/feature-branch'],
         expect.any(Object),
       )
-      expect(execMock).toHaveBeenCalledWith('git', ['commit', '-m', 'Add feature'])
       expect(octokit.rest.issues.createComment).not.toHaveBeenCalled()
       expect(octokit.rest.issues.listForRepo).toHaveBeenCalledWith(
         expect.objectContaining({ state: 'closed', labels: 'Staging' }),
@@ -100,19 +100,20 @@ describe('StagingAutoMerge', () => {
         number: i + 1,
         labels: i === 139 ? [{ name: 'Staging' }] : [],
         head: { ref: `branch-${i + 1}` },
+        base: { ref: 'main' },
       }))
 
       octokit.rest.pulls.list.mockImplementation(pagesOf(openPulls))
 
       const stagingAutoMerge = new StagingAutoMerge(octokit, primaryBranch, repo, logger)
-      const execMock = vi.fn().mockResolvedValue(undefined)
+      const execMock = vi.fn().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' })
       stagingAutoMerge.exec = execMock
 
       await stagingAutoMerge.run()
 
       expect(execMock).toHaveBeenCalledWith(
         'git',
-        ['merge', 'origin/branch-140', '--squash', '--verbose'],
+        ['merge-tree', '--write-tree', 'HEAD', 'origin/branch-140'],
         expect.any(Object),
       )
     })
@@ -124,7 +125,7 @@ describe('StagingAutoMerge', () => {
       octokit.rest.pulls.list.mockImplementation(pagesOf([]))
 
       const stagingAutoMerge = new StagingAutoMerge(octokit, primaryBranch, repo, logger)
-      stagingAutoMerge.exec = vi.fn().mockResolvedValue(undefined)
+      stagingAutoMerge.exec = vi.fn().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' })
 
       await expect(stagingAutoMerge.run()).resolves.toBeUndefined()
     })
@@ -136,20 +137,22 @@ describe('StagingAutoMerge', () => {
           number: 77,
           labels: [{ name: 'Staging' }],
           head: { ref: 'breaking-branch' },
+          base: { ref: 'main' },
         },
       ]
 
       octokit.rest.pulls.list.mockImplementation(pagesOf(openPulls))
 
       const stagingAutoMerge = new StagingAutoMerge(octokit, primaryBranch, repo, logger)
-      const execMock = vi.fn(async (command, args, options) => {
-        if (command === 'git' && Array.isArray(args) && args[0] === 'merge') {
-          options.listeners.stdout(
-            Buffer.from('CONFLICT (content): Merge conflict in app/models/user.rb'),
-          )
-          options.listeners.stderr(Buffer.from('fatal: merge failed'))
-          throw new Error('merge failed')
+      const execMock = vi.fn(async (command, args) => {
+        if (command === 'git' && Array.isArray(args) && args[0] === 'merge-tree') {
+          return {
+            exitCode: 1,
+            stdout: 'abc123\n\nCONFLICT (content): Merge conflict in app/models/user.rb\n',
+            stderr: 'fatal: merge failed',
+          }
         }
+        return { exitCode: 0, stdout: '', stderr: '' }
       })
       stagingAutoMerge.exec = execMock
 
