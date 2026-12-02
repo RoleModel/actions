@@ -235,6 +235,8 @@ steps:
 
 `extra_env` and `extra_secrets` exist for the same reason (app-specific env vars the workflow doesn't already name), but land differently: `extra_env` is a `with:` input, evaluated before the caller's `secrets:` context is in scope, so it can only carry non-secret `KEY=VALUE` lines. `extra_secrets` is a real `secrets:` value, so it's the one to use for anything sensitive — reference the caller's own secrets on the right-hand side, e.g. `STRIPE_PRIVATE_KEY=${{ secrets.STRIPE_PRIVATE_KEY }}`.
 
+The workflow sets `PGHOST`, `PGUSER` and `PGPASSWORD` for the Postgres service, and the `pg` gem reads them whenever `database.yml` leaves the host, username or password unset. So a stock `rails new` `database.yml` connects with no CI-specific block. `POSTGRES_USER` and `POSTGRES_PASSWORD` are still set for apps whose `database.yml` reads them.
+
 `project-stats` is a built-in input (default `true`) that publishes its own "Project Stats" GitHub check as part of the job. Callers of `rails-ci.yml` get this for free and don't need the separate standalone `project-stats` job shown in the composite-action example below.
 
 ### Example ci.yml (basic)

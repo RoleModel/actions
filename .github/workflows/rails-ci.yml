@@ -88,6 +88,9 @@ env:
   RAILS_ENV: test
   POSTGRES_USER: postgres
   POSTGRES_PASSWORD: password
+  PGHOST: localhost
+  PGUSER: postgres
+  PGPASSWORD: password
   PARALLEL_TEST_FIRST_IS_1: false
 
 jobs:
