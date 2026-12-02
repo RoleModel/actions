@@ -1,5 +1,10 @@
 # RoleModel/actions
 
+## [v3.15.1] Dec 2, 2026
+
+- Releases now write their own `CHANGELOG.md` entry from the merged pull request's **Changelog** section, falling back to Unreleased notes and then the commit subjects. Pull requests no longer edit `CHANGELOG.md`.
+- The release workflow commits the changelog entry through GitHub's API as the `rms-version-manager` App, so the commit is signed and passes `main`'s protection. The attempts in #42 and #48 were rejected and never released.
+
 ## [v3.15.0] Dec 1, 2026
 
 - `changelog-entry` can take its notes from a section of the merged pull request's description, through the new opt-in `pull-request-section` input. A repository that releases on every merge can keep changelog notes out of pull request diffs, so two open pull requests no longer collide on the changelog or guess the same version. Callers that leave it blank are unaffected.
@@ -126,6 +131,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.15.1]: https://github.com/RoleModel/actions/releases/tag/v3.15.1
 [v3.11.2]: https://github.com/RoleModel/actions/releases/tag/v3.11.2
 [v3.11.1]: https://github.com/RoleModel/actions/releases/tag/v3.11.1
 [v3.11.0]: https://github.com/RoleModel/actions/releases/tag/v3.11.0
