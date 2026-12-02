@@ -45,14 +45,32 @@ jobs:
         tag-prefix: ''
         pull-request-section: Changelog
 
-    - name: Commit, tag, and push
+    # main requires signed commits, and GitHub signs the commits an App creates through the API.
+    # ponytail: commit and tag are two calls, not atomic; if tagging fails, delete the commit's
+    # changelog entry by hand before re-running, or the retry adds it twice.
+    - name: Commit and tag
       if: steps.bump-version.outputs.new_tag != steps.bump-version.outputs.old_tag
-      uses: ./push-version-tag
-      with:
-        version: ${{ steps.bump-version.outputs.new_tag }}
-        tag-prefix: ''
-        git-user-name: ${{ steps.app-token.outputs.app-slug }}[bot]
-        git-user-email: ${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        TAG: ${{ steps.bump-version.outputs.new_tag }}
+      run: |
+        oid=$(jq -n \
+          --arg repo "$GITHUB_REPOSITORY" \
+          --arg branch "${GITHUB_REF_NAME}" \
+          --arg head "$(git rev-parse HEAD)" \
+          --arg tag "$TAG" \
+          --arg contents "$(base64 -w0 CHANGELOG.md)" \
+          '{
+            query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+            variables: { input: {
+              branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+              expectedHeadOid: $head,
+              message: { headline: $tag },
+              fileChanges: { additions: [{ path: "CHANGELOG.md", contents: $contents }] }
+            } }
+          }' | gh api graphql --input - --jq .data.createCommitOnBranch.commit.oid)
+        gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$oid"
+        git fetch origin tag "$TAG"
 
     - name: Extract major tag
       id: extract-major
