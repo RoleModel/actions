@@ -68,6 +68,10 @@ jobs:
     if: (contains(github.event.pull_request.labels[*].name, 'Staging')) || (github.event.action == 'closed' && github.event.pull_request.merged) || (github.event.label.name == 'Staging')
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: write
+      issues: read # finds closed pull requests that still carry the Staging label
+      pull-requests: write # comments on and unlabels pull requests that won't merge
 
     steps:
       - name: Check out repository
