@@ -1,8 +1,12 @@
 # RoleModel/actions
 
-## [v3.13.4] Oct 26, 2026
+## [v3.14.0] Dec 1, 2026
 
-- `rails-ci` balances parallel spec groups using the default branch's latest runtimes. It used to prefer the branch's own last run, however old, so a long-lived or rebased branch was split using months-old timings and a couple of groups ran a minute past the rest.
+- Add a `postgres_image` input to `rails-ci.yml`, so an app can run its specs against a Postgres image with extensions built in. Set `postgres_image: pgvector/pgvector` and `postgres_version: pg17` for pgvector. The default, `postgres`, keeps the image every app uses today.
+
+## [v3.13.3] Oct 26, 2026
+
+- `rails-ci.yml` installs `apt_packages` with `NEEDRESTART_MODE=l`, so needrestart lists the services it would restart instead of restarting them. It restarted `systemd-resolved` and `systemd-networkd`, and a background step that made a network call at that moment failed with `lookup api.github.com ... connection refused` (the Brakeman step's reviewdog check run was the usual one). In a systemd container, 10 package reinstalls restarted the resolver every time and failed 9 lookups; with the change, none.
 
 ## [v3.13.2] Oct 20, 2026
 
