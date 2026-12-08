@@ -119,6 +119,45 @@ class ChangelogEntryTest < Minitest::Test
                  changelog.bullets(description: 'Hover trigger', previous_tag: 'v1.0.0', pull_request_notes: ['- Fixed it'])
   end
 
+  def test_reads_each_pull_request_since_the_previous_tag_oldest_first
+    in_repo do
+      commit 'Before the release'
+      git 'tag', 'v1.0.0'
+      pull_requests = {
+        commit('Add a hover trigger (#12)') => { 'number' => 12, 'body' => "## Changelog\n\n- Hover trigger\n" },
+        commit('Fix the anchor in Safari (#13)') => { 'number' => 13, 'body' => "## Why\n\nIt broke.\n" },
+        commit('Bump rack from 3.1 to 3.2 (#14)', author: 'dependabot[bot]') => { 'number' => 14, 'body' => '' },
+        commit('Second commit of a merged branch') => { 'number' => 12, 'body' => "## Changelog\n\n- Hover trigger\n" }
+      }
+      commit 'Pushed without a pull request'
+
+      assert_equal ['- Hover trigger', '- Fix the anchor in Safari (#13)', '- Pushed without a pull request', '- Update dependencies'],
+                   ChangelogEntry.from_pull_requests_since('v1.0.0', 'Changelog', pull_request: pull_requests.method(:[]))
+    end
+  end
+
+  def test_reads_no_pull_requests_unless_one_has_the_section
+    in_repo do
+      commit 'Before the release'
+      git 'tag', 'v1.0.0'
+      sha = commit 'Fix the anchor in Safari (#13)'
+
+      assert_empty ChangelogEntry.from_pull_requests_since('v1.0.0', 'Changelog', pull_request: { sha => { 'number' => 13 } }.method(:[]))
+      assert_empty ChangelogEntry.from_pull_requests_since('v1.0.0', '', pull_request: ->(_) { flunk })
+    end
+  end
+
+  def test_reads_only_this_commits_pull_request_without_the_previous_tag
+    in_repo do
+      commit 'Before the release'
+      sha = commit 'Add a hover trigger (#12)'
+
+      assert_equal ['- Hover trigger'],
+                   ChangelogEntry.from_pull_requests_since('v', 'Changelog',
+                                                           pull_request: { sha => { 'number' => 12, 'body' => "## Changelog\n\n- Hover trigger" } }.method(:[]))
+    end
+  end
+
   def test_drafts_bullets_for_an_empty_unreleased_section
     in_repo do
       commit 'Before the release'
@@ -168,6 +207,7 @@ class ChangelogEntryTest < Minitest::Test
 
   def commit(subject, author: 'Andy')
     git '-c', "user.name=#{author}", '-c', 'user.email=a@example.com', 'commit', '--quiet', '--allow-empty', '-m', subject
+    `git rev-parse HEAD`.chomp
   end
 
   def git(*args) = system('git', *args, exception: true)

@@ -24,6 +24,13 @@ on:
         type: string
         default: CHANGELOG.md
 
+      pull-request-section:
+        description: >
+          Heading of a section in the descriptions of the pull requests merged since the last release (e.g.
+          `Changelog`), whose text joins the changelog entry. Blank skips the lookup.
+        type: string
+        default: ''
+
       version-file:
         description: File holding the version. Default the single `lib/*/version.rb`, else `package.json`.
         type: string
@@ -92,6 +99,8 @@ jobs:
           changelog-file: ${{ inputs.changelog-file }}
           previous-version: ${{ steps.bump.outputs.previous-version }}
           description: ${{ inputs.changelog }}
+          pull-request-section: ${{ inputs.pull-request-section }}
+          github-token: ${{ steps.app-token.outputs.token }} # the job's token can't read pull requests
 
       - uses: RoleModel/actions/push-version-tag@v3
         with:

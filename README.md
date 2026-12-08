@@ -130,6 +130,7 @@ jobs:
 - `bump-type`: `major`, `minor`, or `patch`. Default: `minor`
 - `changelog`: Bullets for the changelog entry, separated by `$>` or newlines, placed above any Unreleased notes. Blank uses just those notes, or with none, drafts the entry from the commits since the last release (see [changelog-entry](#changelog-entry))
 - `changelog-file`: The changelog to update. Blank, or a file that doesn't exist, skips it. Default: `CHANGELOG.md`
+- `pull-request-section`: Heading of a section in the descriptions of the pull requests merged since the last release (e.g. `Changelog`), whose text joins the changelog entry (see [changelog-entry](#changelog-entry)). Read with the App's token. Default: blank, which skips the lookup
 - `version-file`: File holding the version. Default: the single `lib/*/version.rb`, else `package.json`
 - `app-client-id`: Client ID of the GitHub App that pushes the version commit and tag. Default: `vars.RMS_VERSION_MANAGER_CLIENT_ID`
 - `publish-gem`: Publish to RubyGems. Default: `false`
@@ -174,8 +175,8 @@ Inputs:
 - `previous-version`: The version released before this one, whose tag starts the drafted commits. Check out with `fetch-depth: 0` so the history is there
 - `changelog-file`: Skipped if there's no such file. Default: `CHANGELOG.md`
 - `tag-prefix`: Default: `v`
-- `pull-request-section`: Heading of a section in the description of the pull request merged as this commit (e.g. `Changelog`), taken verbatim below the description's bullets and above any Unreleased notes. Lets a repository that releases on every merge keep changelog notes out of pull request diffs, so concurrent pull requests never collide in the changelog. Default: blank, which skips the lookup
-- `github-token`: Reads that pull request. Default: `github.token`
+- `pull-request-section`: Heading of a section in the descriptions of the pull requests merged since `previous-version` (e.g. `Changelog`), or without it, the one merged as this commit. Each pull request's section is taken verbatim, oldest first, below the description's bullets and above any Unreleased notes; a pull request without one, or a commit pushed without one, contributes its commit's subject (bot commits fold into "Update dependencies"). When no pull request has the section, the entry comes from the other sources as before. Keeps changelog notes out of pull request diffs, so concurrent pull requests never collide in the changelog. Default: blank, which skips the lookup
+- `github-token`: Reads those pull requests. Default: `github.token`, which needs `pull-requests: read`
 
 ### push-version-tag
 
