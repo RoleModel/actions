@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.17.1] Dec 8, 2026
+
+- `release.yml` reads each merged pull request's **Changelog** section by default, so callers get pull request notes in their changelog entries without passing `pull-request-section`.
+
 ## [v3.17.0] Dec 8, 2026
 
 - Document the permissions staging-auto-merge needs #none (#47)
@@ -150,6 +154,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.17.1]: https://github.com/RoleModel/actions/releases/tag/v3.17.1
 [v3.17.0]: https://github.com/RoleModel/actions/releases/tag/v3.17.0
 [v3.16.0]: https://github.com/RoleModel/actions/releases/tag/v3.16.0
 [v3.15.3]: https://github.com/RoleModel/actions/releases/tag/v3.15.3
