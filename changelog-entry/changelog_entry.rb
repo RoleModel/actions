@@ -1,5 +1,6 @@
 #!/usr/bin/env ruby
 
+require 'json'
 require 'open3'
 
 class ChangelogEntry
@@ -15,14 +16,41 @@ class ChangelogEntry
   # Without a description: the subjects of the commits since the previous release, with bot commits
   # (Dependabot) folded into one line. Falls back to a placeholder when there's no history to read.
   def self.from_commits_since(tag)
-    log, status = Open3.capture2('git', 'log', '--no-merges', '--format=%an%x09%s', "#{tag}..HEAD", err: File::NULL)
-    return [PLACEHOLDER] unless status.success?
+    commits = commits("#{tag}..HEAD") or return [PLACEHOLDER]
 
-    commits = log.lines(chomp: true).map { _1.split("\t", 2) }
-    bots, people = commits.partition { |author, _| author.casecmp?('dependabot[bot]') }
-    bullets = people.map { |_, subject| "- #{subject}" }
-    bullets << '- Update dependencies' if bots.any?
+    bullets = draft(commits.map { |_, author, subject| [author, subject, []] })
     bullets.empty? ? [PLACEHOLDER] : bullets
+  end
+
+  # The `heading` section of each pull request merged since the previous release, oldest first, with the commit's
+  # subject standing in for a pull request without one. None unless a pull request has the section, leaving the
+  # entry to the other sources. Without the previous release's tag, just the pull request merged as this commit.
+  def self.from_pull_requests_since(tag, heading, pull_request: method(:pull_request_for))
+    return [] if heading.to_s.strip.empty?
+
+    commits = commits("#{tag}..HEAD") || commits('-1')
+    entries = commits.reverse.map { |sha, author, subject| [sha, author, subject, pull_request.(sha)] }
+                     .uniq { |sha, *, pr| pr&.dig('number') || sha }
+                     .map { |_, author, subject, pr| [author, subject, from_pull_request(pr&.dig('body'), heading)] }
+    entries.any? { |*, notes| notes.any? } ? draft(entries) : []
+  end
+
+  def self.commits(*range)
+    log, status = Open3.capture2('git', 'log', '--no-merges', '--format=%H%x09%an%x09%s', *range, err: File::NULL)
+    log.lines(chomp: true).map { _1.split("\t", 3) } if status.success?
+  end
+
+  # Each entry's notes, else its subject, with bot entries that have no notes folded into one line.
+  def self.draft(entries)
+    bots, people = entries.partition { |author, _, notes| notes.empty? && author.casecmp?('dependabot[bot]') }
+    bullets = people.flat_map { |_, subject, notes| notes.empty? ? ["- #{subject}"] : notes }
+    bullets << '- Update dependencies' if bots.any?
+    bullets
+  end
+
+  def self.pull_request_for(sha)
+    json, status = Open3.capture2('gh', 'api', "repos/#{ENV.fetch('GITHUB_REPOSITORY')}/commits/#{sha}/pulls", '--jq', '.[0]')
+    JSON.parse(json) if status.success? && !json.strip.empty?
   end
 
   # The text under `heading` (at any level) in a pull request's description, up to the next heading as high or
@@ -83,9 +111,9 @@ if __FILE__ == $PROGRAM_NAME
   prefix = ENV.fetch('TAG_PREFIX', 'v')
   tag = "#{prefix}#{ARGV.fetch(0)}"
   changelog = ChangelogEntry.new(File.read(path))
-  pull_request_notes = ChangelogEntry.from_pull_request(ENV.fetch('PULL_REQUEST_BODY', ''), ENV.fetch('PULL_REQUEST_SECTION', ''))
-  bullets = changelog.bullets(description: ENV.fetch('DESCRIPTION', ''), previous_tag: "#{prefix}#{ENV.fetch('PREVIOUS_VERSION', '')}",
-                              pull_request_notes:)
+  previous_tag = "#{prefix}#{ENV.fetch('PREVIOUS_VERSION', '')}"
+  pull_request_notes = ChangelogEntry.from_pull_requests_since(previous_tag, ENV.fetch('PULL_REQUEST_SECTION', ''))
+  bullets = changelog.bullets(description: ENV.fetch('DESCRIPTION', ''), previous_tag:, pull_request_notes:)
 
   url = "#{ENV.fetch('GITHUB_SERVER_URL', 'https://github.com')}/#{ENV.fetch('GITHUB_REPOSITORY', '')}/releases/tag/#{tag}"
   File.write(path, changelog.with_entry(tag:, bullets:, date: Time.now.utc.strftime('%b %-d, %Y'), url:))
