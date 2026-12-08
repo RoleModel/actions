@@ -26,10 +26,10 @@ on:
 
       pull-request-section:
         description: >
-          Heading of a section in the descriptions of the pull requests merged since the last release (e.g.
-          `Changelog`), whose text joins the changelog entry. Blank skips the lookup.
+          Heading of a section in the descriptions of the pull requests merged since the last release, whose text
+          joins the changelog entry. Blank skips the lookup.
         type: string
-        default: ''
+        default: Changelog
 
       version-file:
         description: File holding the version. Default the single `lib/*/version.rb`, else `package.json`.
