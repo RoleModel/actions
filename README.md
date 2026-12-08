@@ -130,7 +130,7 @@ jobs:
 - `bump-type`: `major`, `minor`, or `patch`. Default: `minor`
 - `changelog`: Bullets for the changelog entry, separated by `$>` or newlines, placed above any Unreleased notes. Blank uses just those notes, or with none, drafts the entry from the commits since the last release (see [changelog-entry](#changelog-entry))
 - `changelog-file`: The changelog to update. Blank, or a file that doesn't exist, skips it. Default: `CHANGELOG.md`
-- `pull-request-section`: Heading of a section in the descriptions of the pull requests merged since the last release (e.g. `Changelog`), whose text joins the changelog entry (see [changelog-entry](#changelog-entry)). Read with the App's token. Default: blank, which skips the lookup
+- `pull-request-section`: Heading of a section in the descriptions of the pull requests merged since the last release, whose text joins the changelog entry (see [changelog-entry](#changelog-entry)). Read with the App's token, which needs read access to pull requests on a private repository. Default: `Changelog`; blank skips the lookup
 - `version-file`: File holding the version. Default: the single `lib/*/version.rb`, else `package.json`
 - `app-client-id`: Client ID of the GitHub App that pushes the version commit and tag. Default: `vars.RMS_VERSION_MANAGER_CLIENT_ID`
 - `publish-gem`: Publish to RubyGems. Default: `false`
