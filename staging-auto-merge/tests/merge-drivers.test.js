@@ -4,24 +4,26 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { exec as actionsExec } from '@actions/exec'
 import StagingAutoMerge from '../src/staging-auto-merge.js'
-import { attributeLines, driverCommand, parseMergeDrivers } from '../src/merge-drivers.js'
+import MergeDrivers from '../src/merge-drivers.js'
 
-describe('parseMergeDrivers', () => {
+const driversFrom = (input) => new MergeDrivers(input).validate()
+
+describe('MergeDrivers parsing', () => {
   it('returns no drivers for a blank input', () => {
-    expect(parseMergeDrivers('')).toEqual([])
-    expect(parseMergeDrivers('  \n')).toEqual([])
-    expect(parseMergeDrivers('[]')).toEqual([])
+    expect(driversFrom('')).toEqual([])
+    expect(driversFrom('  \n')).toEqual([])
+    expect(driversFrom('[]')).toEqual([])
   })
 
   it('accepts a built-in driver name on its own', () => {
-    const [driver] = parseMergeDrivers('railsschema')
+    const [driver] = driversFrom('railsschema')
 
     expect(driver).toMatchObject({ name: 'railsschema', files: ['db/schema.rb'] })
     expect(driver.path).toMatch(/drivers\/railsschema$/)
   })
 
   it('mixes built-in and custom drivers', () => {
-    const drivers = parseMergeDrivers(`
+    const drivers = driversFrom(`
 - railsschema
 - name: lockfile
   files: [Gemfile.lock, "*.lock"]
@@ -34,21 +36,21 @@ describe('parseMergeDrivers', () => {
   })
 
   it('accepts a custom driver whose script is a file in the repo', () => {
-    const [driver] = parseMergeDrivers('- name: lockfile\n  files: Gemfile.lock\n  script-path: bin/merge-lockfile')
+    const [driver] = driversFrom('- name: lockfile\n  files: Gemfile.lock\n  script-path: bin/merge-lockfile')
 
     expect(driver).toMatchObject({ name: 'lockfile', files: ['Gemfile.lock'], scriptPath: 'bin/merge-lockfile' })
     expect(driver.script).toBeUndefined()
   })
 
   it('lets a custom driver take a built-in driver\'s name', () => {
-    const [driver] = parseMergeDrivers('- name: railsschema\n  files: db/schema.rb\n  script-path: bin/merge-schema')
+    const [driver] = driversFrom('- name: railsschema\n  files: db/schema.rb\n  script-path: bin/merge-schema')
 
     expect(driver).toMatchObject({ name: 'railsschema', files: ['db/schema.rb'], scriptPath: 'bin/merge-schema' })
     expect(driver.path).toBeUndefined()
   })
 
   it('lets a built-in driver apply to other files', () => {
-    const [driver] = parseMergeDrivers('- name: railsschema\n  files: db/primary_schema.rb')
+    const [driver] = driversFrom('- name: railsschema\n  files: db/primary_schema.rb')
 
     expect(driver.files).toEqual(['db/primary_schema.rb'])
   })
@@ -65,19 +67,19 @@ describe('parseMergeDrivers', () => {
     ['a custom driver alongside the built-in it is named after', '- railsschema\n- name: railsschema\n  files: x\n  script: exit 0', /listed more than once/],
     ['a custom driver named after a built-in without files', '- name: railsschema\n  script: exit 0', /"railsschema" needs files/],
   ])('rejects %s', (_, input, message) => {
-    expect(() => parseMergeDrivers(input)).toThrow(message)
+    expect(() => driversFrom(input)).toThrow(message)
   })
 })
 
 describe('driverCommand', () => {
   it('quotes the script path for the shell git runs it with', () => {
-    expect(driverCommand("/tmp/it's here/x")).toBe("'/tmp/it'\\''s here/x' %O %A %B %L %P")
+    expect(new MergeDrivers('').driverCommand("/tmp/it's here/x")).toBe("'/tmp/it'\\''s here/x' %O %A %B %L %P")
   })
 })
 
 describe('attributeLines', () => {
   it('routes every pattern to its driver', () => {
-    expect(attributeLines([{ name: 'a', files: ['x', 'y'] }, { name: 'b', files: ['z'] }])).toEqual([
+    expect(new MergeDrivers('').attributeLines([{ name: 'a', files: ['x', 'y'] }, { name: 'b', files: ['z'] }])).toEqual([
       'x merge=a',
       'y merge=a',
       'z merge=b',
@@ -120,12 +122,13 @@ describe('merging with configured drivers', () => {
 
   const configure = async (input) => {
     const stagingAutoMerge = new StagingAutoMerge({}, 'main', { owner: 'o', repo: 'r' }, { info: () => {} }, {
-      mergeDrivers: parseMergeDrivers(input),
+      mergeDrivers: input,
       scriptDir,
     })
     stagingAutoMerge.exec = (command, args, options = {}) =>
       actionsExec(command, args, { ...options, cwd: repo, env, silent: true })
-    await stagingAutoMerge.configureMergeDrivers()
+    stagingAutoMerge.mergeDrivers.validate()
+    await stagingAutoMerge.mergeDrivers.install()
   }
 
   // The same merge the action runs for each pull request.

@@ -1,11 +1,10 @@
-import { appendFile, mkdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
 import { exec as actionsExec } from '@actions/exec'
-import { attributeLines, driverCommand, writeDriverScripts } from './merge-drivers.js'
+import MergeDrivers from './merge-drivers.js'
 
 export default class StagingAutoMerge {
-  constructor(octokit, primaryBranch, repo, logger = console, { mergeDrivers = [], scriptDir } = {}) {
+  // mergeDrivers is the merge-drivers input; scriptDir is where custom driver
+  // scripts are written.
+  constructor(octokit, primaryBranch, repo, logger = console, { mergeDrivers = '', scriptDir } = {}) {
     if (!primaryBranch) {
       throw new Error('Primary branch is required.')
     }
@@ -18,15 +17,15 @@ export default class StagingAutoMerge {
     this.logger = logger
     this.primaryBranch = primaryBranch
     this.repo = repo
-    this.mergeDrivers = mergeDrivers
-    this.scriptDir = scriptDir ?? join(process.env.RUNNER_TEMP || tmpdir(), 'staging-auto-merge-drivers')
+    this.mergeDrivers = new MergeDrivers(mergeDrivers, { runner: this, logger, scriptDir })
   }
 
   async run() {
+    this.mergeDrivers.validate()
     await this.validateStagingLabel()
     await this.configureGitUser()
     await this.resetToPrimaryBranch()
-    await this.configureMergeDrivers()
+    await this.mergeDrivers.install()
     await this.mergeStagedPullRequests()
     await this.pushChanges()
     await this.cleanupClosedPullRequests()
@@ -35,27 +34,6 @@ export default class StagingAutoMerge {
   async configureGitUser() {
     await this.exec('git config --global user.email "github-actions@github.com"')
     await this.exec('git config --global user.name "github-actions"')
-  }
-
-  // Registers the merge drivers in this checkout only: .git/info/attributes
-  // and local git config, so nothing is committed to staging. Runs after the
-  // reset so a script-path is read from the primary branch.
-  async configureMergeDrivers() {
-    if (!this.mergeDrivers.length) return
-
-    const repoDir = (await this.execOutput('git', ['rev-parse', '--show-toplevel'])).trim()
-    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir, repoDir)
-
-    for (const driver of drivers) {
-      await this.exec('git', ['config', `merge.${driver.name}.name`, driver.description])
-      await this.exec('git', ['config', `merge.${driver.name}.driver`, driverCommand(driver.path)])
-    }
-
-    const attributesPath = (await this.execOutput('git', ['rev-parse', '--path-format=absolute', '--git-path', 'info/attributes'])).trim()
-    await mkdir(dirname(attributesPath), { recursive: true })
-    await appendFile(attributesPath, `${attributeLines(drivers).join('\n')}\n`)
-
-    this.logger.info('Merge drivers: ', drivers.map((driver) => driver.name).join(', '))
   }
 
   async resetToPrimaryBranch() {

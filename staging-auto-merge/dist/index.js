@@ -27,7 +27,7 @@ import require$$6 from "string_decoder";
 import require$$0$9 from "diagnostics_channel";
 import require$$2$3 from "child_process";
 import require$$6$1 from "timers";
-import { mkdir, writeFile, chmod, readFile, appendFile } from "node:fs/promises";
+import { mkdir, appendFile, writeFile, chmod, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30085,97 +30085,141 @@ const BUILT_IN_DRIVERS = {
   }
 };
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-function parseMergeDrivers(input) {
-  if (!input?.trim()) return [];
-  let entries = parse(input);
-  if (entries == null) return [];
-  if (!Array.isArray(entries)) entries = [entries];
-  const drivers = entries.map(normalizeEntry);
-  const names = drivers.map((driver) => driver.name);
-  const duplicate = names.find((name, index) => names.indexOf(name) !== index);
-  if (duplicate) {
-    throw new Error(`Merge driver "${duplicate}" is listed more than once.`);
+class MergeDrivers {
+  constructor(input, { runner, logger = console, scriptDir } = {}) {
+    this.input = input;
+    this.runner = runner;
+    this.logger = logger;
+    this.scriptDir = scriptDir ?? join(process.env.RUNNER_TEMP || tmpdir(), "staging-auto-merge-drivers");
   }
-  return drivers;
-}
-function normalizeEntry(entry) {
-  if (typeof entry === "string") entry = { name: entry };
-  if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
-    throw new Error(`Each merge driver must be a name or a mapping, got: ${JSON.stringify(entry)}`);
+  // Parses the input, throwing if any driver is invalid.
+  validate() {
+    this.drivers = this.parse(this.input);
+    return this.drivers;
   }
-  const { name, files, script, "script-path": scriptPath, ...rest } = entry;
-  const unknownKeys = Object.keys(rest);
-  if (unknownKeys.length) {
-    throw new Error(`Merge driver "${name}" has unknown keys: ${unknownKeys.join(", ")}`);
+  get names() {
+    return this.drivers.map((driver) => driver.name);
   }
-  if (typeof name !== "string" || !NAME_PATTERN.test(name)) {
-    throw new Error(`Merge driver name must be letters, numbers, "-" or "_", got: ${JSON.stringify(name)}`);
+  // Registers the drivers in the checkout only: .git/info/attributes and local
+  // git config, so nothing is committed. A script-path is read from the
+  // checkout as it stands now.
+  async install() {
+    const drivers = this.drivers ?? this.validate();
+    if (!drivers.length) return;
+    const repoDir = (await this.runner.execOutput("git", ["rev-parse", "--show-toplevel"])).trim();
+    const installed = await this.writeScripts(repoDir);
+    for (const driver of installed) {
+      await this.runner.exec("git", ["config", `merge.${driver.name}.name`, driver.description]);
+      await this.runner.exec("git", ["config", `merge.${driver.name}.driver`, this.driverCommand(driver.path)]);
+    }
+    const attributesPath = (await this.runner.execOutput("git", ["rev-parse", "--path-format=absolute", "--git-path", "info/attributes"])).trim();
+    await mkdir(dirname(attributesPath), { recursive: true });
+    await appendFile(attributesPath, `${this.attributeLines(installed).join("\n")}
+`);
+    this.logger.info("Merge drivers: ", this.names.join(", "));
   }
-  const builtIn = BUILT_IN_DRIVERS[name];
-  const custom = script != null || scriptPath != null;
-  if (!custom && !builtIn) {
-    const known = Object.keys(BUILT_IN_DRIVERS).join(", ");
-    throw new Error(`Unknown built-in merge driver "${name}" (built-in drivers: ${known}). Give a script or script-path to add a custom driver.`);
+  // Writes each custom driver's script to scriptDir and returns the drivers
+  // with the path git should run. A script-path is read relative to repoDir and
+  // copied, so a pull request that changes the script can't change how staging
+  // merges.
+  async writeScripts(repoDir) {
+    if (this.drivers.some((driver) => this.isCustom(driver))) await mkdir(this.scriptDir, { recursive: true });
+    return Promise.all(
+      this.drivers.map(async (driver) => {
+        if (!this.isCustom(driver)) return driver;
+        const source = driver.script ?? await this.readScriptFile(driver, repoDir);
+        const path = join(this.scriptDir, driver.name);
+        const script = source.startsWith("#!") ? source : `#!/usr/bin/env bash
+${source}`;
+        await writeFile(path, script.endsWith("\n") ? script : `${script}
+`);
+        await chmod(path, 493);
+        return { ...driver, path };
+      })
+    );
   }
-  if (script != null && scriptPath != null) {
-    throw new Error(`Merge driver "${name}" takes a script or a script-path, not both.`);
+  parse(input) {
+    if (!input?.trim()) return [];
+    let entries = parse(input);
+    if (entries == null) return [];
+    if (!Array.isArray(entries)) entries = [entries];
+    const drivers = entries.map((entry) => this.normalizeEntry(entry));
+    const names = drivers.map((driver) => driver.name);
+    const duplicate = names.find((name, index) => names.indexOf(name) !== index);
+    if (duplicate) {
+      throw new Error(`Merge driver "${duplicate}" is listed more than once.`);
+    }
+    return drivers;
   }
-  if (script != null && (typeof script !== "string" || !script.trim())) {
-    throw new Error(`Merge driver "${name}" needs a script.`);
+  normalizeEntry(entry) {
+    if (typeof entry === "string") entry = { name: entry };
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error(`Each merge driver must be a name or a mapping, got: ${JSON.stringify(entry)}`);
+    }
+    const { name, files, script, "script-path": scriptPath, ...rest } = entry;
+    const unknownKeys = Object.keys(rest);
+    if (unknownKeys.length) {
+      throw new Error(`Merge driver "${name}" has unknown keys: ${unknownKeys.join(", ")}`);
+    }
+    if (typeof name !== "string" || !NAME_PATTERN.test(name)) {
+      throw new Error(`Merge driver name must be letters, numbers, "-" or "_", got: ${JSON.stringify(name)}`);
+    }
+    const builtIn = BUILT_IN_DRIVERS[name];
+    const custom = script != null || scriptPath != null;
+    if (!custom && !builtIn) {
+      const known = Object.keys(BUILT_IN_DRIVERS).join(", ");
+      throw new Error(
+        `Unknown built-in merge driver "${name}" (built-in drivers: ${known}). Give a script or script-path to add a custom driver.`
+      );
+    }
+    if (script != null && scriptPath != null) {
+      throw new Error(`Merge driver "${name}" takes a script or a script-path, not both.`);
+    }
+    if (script != null && (typeof script !== "string" || !script.trim())) {
+      throw new Error(`Merge driver "${name}" needs a script.`);
+    }
+    if (scriptPath != null && (typeof scriptPath !== "string" || !scriptPath.trim())) {
+      throw new Error(`Merge driver "${name}" needs a script-path.`);
+    }
+    const patterns = this.normalizeFiles(name, custom ? files : files ?? builtIn.files);
+    if (!custom) {
+      return { name, files: patterns, description: builtIn.description, path: join(DRIVERS_DIR, name) };
+    }
+    return script != null ? { name, files: patterns, description: `${name} merge driver`, script } : { name, files: patterns, description: `${name} merge driver`, scriptPath };
   }
-  if (scriptPath != null && (typeof scriptPath !== "string" || !scriptPath.trim())) {
-    throw new Error(`Merge driver "${name}" needs a script-path.`);
+  normalizeFiles(name, files) {
+    const patterns = typeof files === "string" ? [files] : files;
+    if (!Array.isArray(patterns) || patterns.length === 0) {
+      throw new Error(`Merge driver "${name}" needs files: a pattern or a list of patterns.`);
+    }
+    for (const pattern of patterns) {
+      if (typeof pattern !== "string" || !pattern.trim() || /\s/.test(pattern)) {
+        throw new Error(`Merge driver "${name}" has an invalid file pattern: ${JSON.stringify(pattern)}`);
+      }
+    }
+    return patterns;
   }
-  const patterns = normalizeFiles(name, custom ? files : files ?? builtIn.files);
-  if (!custom) {
-    return { name, files: patterns, description: builtIn.description, path: join(DRIVERS_DIR, name) };
+  isCustom(driver) {
+    return driver.script != null || driver.scriptPath != null;
   }
-  return script != null ? { name, files: patterns, description: `${name} merge driver`, script } : { name, files: patterns, description: `${name} merge driver`, scriptPath };
-}
-function normalizeFiles(name, files) {
-  const patterns = typeof files === "string" ? [files] : files;
-  if (!Array.isArray(patterns) || patterns.length === 0) {
-    throw new Error(`Merge driver "${name}" needs files: a pattern or a list of patterns.`);
-  }
-  for (const pattern of patterns) {
-    if (typeof pattern !== "string" || !pattern.trim() || /\s/.test(pattern)) {
-      throw new Error(`Merge driver "${name}" has an invalid file pattern: ${JSON.stringify(pattern)}`);
+  async readScriptFile(driver, repoDir) {
+    try {
+      return await readFile(resolve(repoDir, driver.scriptPath), "utf8");
+    } catch (error) {
+      throw new Error(`Merge driver "${driver.name}" can't read its script-path ${driver.scriptPath}: ${error.message}`);
     }
   }
-  return patterns;
-}
-async function writeDriverScripts(drivers, scriptDir, repoDir) {
-  const custom = drivers.filter((driver) => driver.script != null || driver.scriptPath != null);
-  if (custom.length) await mkdir(scriptDir, { recursive: true });
-  return Promise.all(
-    drivers.map(async (driver) => {
-      if (!custom.includes(driver)) return driver;
-      const source = driver.script ?? await readScriptFile(driver, repoDir);
-      const path = join(scriptDir, driver.name);
-      const script = source.startsWith("#!") ? source : `#!/usr/bin/env bash
-${source}`;
-      await writeFile(path, script.endsWith("\n") ? script : `${script}
-`);
-      await chmod(path, 493);
-      return { ...driver, path };
-    })
-  );
-}
-async function readScriptFile(driver, repoDir) {
-  try {
-    return await readFile(resolve(repoDir, driver.scriptPath), "utf8");
-  } catch (error) {
-    throw new Error(`Merge driver "${driver.name}" can't read its script-path ${driver.scriptPath}: ${error.message}`);
+  driverCommand(path) {
+    return `'${path.replaceAll("'", "'\\''")}' %O %A %B %L %P`;
+  }
+  attributeLines(drivers) {
+    return drivers.flatMap((driver) => driver.files.map((pattern) => `${pattern} merge=${driver.name}`));
   }
 }
-function driverCommand(path) {
-  return `'${path.replaceAll("'", "'\\''")}' %O %A %B %L %P`;
-}
-function attributeLines(drivers) {
-  return drivers.flatMap((driver) => driver.files.map((pattern) => `${pattern} merge=${driver.name}`));
-}
 class StagingAutoMerge {
-  constructor(octokit, primaryBranch, repo, logger = console, { mergeDrivers = [], scriptDir } = {}) {
+  // mergeDrivers is the merge-drivers input; scriptDir is where custom driver
+  // scripts are written.
+  constructor(octokit, primaryBranch, repo, logger = console, { mergeDrivers = "", scriptDir } = {}) {
     if (!primaryBranch) {
       throw new Error("Primary branch is required.");
     }
@@ -30186,14 +30230,14 @@ class StagingAutoMerge {
     this.logger = logger;
     this.primaryBranch = primaryBranch;
     this.repo = repo;
-    this.mergeDrivers = mergeDrivers;
-    this.scriptDir = scriptDir ?? join(process.env.RUNNER_TEMP || tmpdir(), "staging-auto-merge-drivers");
+    this.mergeDrivers = new MergeDrivers(mergeDrivers, { runner: this, logger, scriptDir });
   }
   async run() {
+    this.mergeDrivers.validate();
     await this.validateStagingLabel();
     await this.configureGitUser();
     await this.resetToPrimaryBranch();
-    await this.configureMergeDrivers();
+    await this.mergeDrivers.install();
     await this.mergeStagedPullRequests();
     await this.pushChanges();
     await this.cleanupClosedPullRequests();
@@ -30201,23 +30245,6 @@ class StagingAutoMerge {
   async configureGitUser() {
     await this.exec('git config --global user.email "github-actions@github.com"');
     await this.exec('git config --global user.name "github-actions"');
-  }
-  // Registers the merge drivers in this checkout only: .git/info/attributes
-  // and local git config, so nothing is committed to staging. Runs after the
-  // reset so a script-path is read from the primary branch.
-  async configureMergeDrivers() {
-    if (!this.mergeDrivers.length) return;
-    const repoDir = (await this.execOutput("git", ["rev-parse", "--show-toplevel"])).trim();
-    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir, repoDir);
-    for (const driver of drivers) {
-      await this.exec("git", ["config", `merge.${driver.name}.name`, driver.description]);
-      await this.exec("git", ["config", `merge.${driver.name}.driver`, driverCommand(driver.path)]);
-    }
-    const attributesPath = (await this.execOutput("git", ["rev-parse", "--path-format=absolute", "--git-path", "info/attributes"])).trim();
-    await mkdir(dirname(attributesPath), { recursive: true });
-    await appendFile(attributesPath, `${attributeLines(drivers).join("\n")}
-`);
-    this.logger.info("Merge drivers: ", drivers.map((driver) => driver.name).join(", "));
   }
   async resetToPrimaryBranch() {
     await this.exec("git", ["reset", "--hard", `origin/${this.primaryBranch}`]);
@@ -30361,7 +30388,7 @@ Merge Command Error: ${consoleErrorMessage}`;
 try {
   const token = coreExports.getInput("github-token", { required: true });
   const primaryBranch = coreExports.getInput("primary-branch", { required: true });
-  const mergeDrivers = parseMergeDrivers(coreExports.getInput("merge-drivers"));
+  const mergeDrivers = coreExports.getInput("merge-drivers");
   const octokit = getOctokit_1(token);
   const stagingAutoMerge = new StagingAutoMerge(octokit, primaryBranch, context.repo, console, { mergeDrivers });
   await stagingAutoMerge.run();
