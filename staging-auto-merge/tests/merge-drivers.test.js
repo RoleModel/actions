@@ -33,6 +33,13 @@ describe('parseMergeDrivers', () => {
     expect(drivers[1]).toMatchObject({ files: ['Gemfile.lock', '*.lock'], script: 'exec bin/merge-lockfile "$@"\n' })
   })
 
+  it('accepts a custom driver whose script is a file in the repo', () => {
+    const [driver] = parseMergeDrivers('- name: lockfile\n  files: Gemfile.lock\n  script-path: bin/merge-lockfile')
+
+    expect(driver).toMatchObject({ name: 'lockfile', files: ['Gemfile.lock'], scriptPath: 'bin/merge-lockfile' })
+    expect(driver.script).toBeUndefined()
+  })
+
   it('lets a built-in driver apply to other files', () => {
     const [driver] = parseMergeDrivers('- name: railsschema\n  files: db/primary_schema.rb')
 
@@ -43,6 +50,9 @@ describe('parseMergeDrivers', () => {
     ['an unknown built-in driver', 'nope', /Unknown built-in merge driver "nope"/],
     ['a custom driver without files', '- name: mine\n  script: exit 0', /"mine" needs files/],
     ['a custom driver reusing a built-in name', '- name: railsschema\n  files: x\n  script: exit 0', /is built in/],
+    ['a built-in name with a script-path', '- name: railsschema\n  files: x\n  script-path: bin/x', /is built in/],
+    ['both a script and a script-path', '- name: mine\n  files: x\n  script: exit 0\n  script-path: bin/x', /not both/],
+    ['a blank script-path', '- name: mine\n  files: x\n  script-path: ""', /needs a script-path/],
     ['a name git config cannot hold', '- name: "my driver"\n  files: x\n  script: exit 0', /name must be/],
     ['a file pattern with a space', '- name: mine\n  files: "a b"\n  script: exit 0', /invalid file pattern/],
     ['a misspelled key', '- name: mine\n  file: x\n  script: exit 0', /unknown keys: file/],
@@ -209,5 +219,45 @@ describe('merging with configured drivers', () => {
     expect(squashMerge('second')).toBe(true)
     expect(read('VERSION')).toBe('1.2.0\n')
     expect(read('db/schema.rb')).toContain('define(version: 2026_03_01_000000)')
+  })
+
+  describe('with a script-path', () => {
+    const versionDriver = '- name: newest-version\n  files: VERSION\n  script-path: bin/merge-version'
+
+    beforeEach(() => {
+      mkdirSync(join(repo, 'bin'))
+      writeFileSync(join(repo, 'bin/merge-version'), 'sort -V "$2" "$3" | tail -1 > "$2.merged" && mv "$2.merged" "$2"\n')
+      git$('add', 'bin/merge-version')
+      git$('commit', '-qm', 'add driver')
+      git$('checkout', '-qb', 'first')
+      writeFileSync(join(repo, 'VERSION'), '1.1.0\n')
+      git$('commit', '-qam', 'first')
+      git$('checkout', '-q', 'main')
+      git$('checkout', '-qb', 'second')
+      writeFileSync(join(repo, 'VERSION'), '1.2.0\n')
+      git$('commit', '-qam', 'second')
+      git$('checkout', '-q', 'first')
+    })
+
+    it('runs the script from the repo', async () => {
+      await configure(versionDriver)
+
+      expect(squashMerge('second')).toBe(true)
+      expect(read('VERSION')).toBe('1.2.0\n')
+    })
+
+    it('keeps running the copy it read when a merge changes the script', async () => {
+      await configure(versionDriver)
+      writeFileSync(join(repo, 'bin/merge-version'), 'exit 1\n')
+      git$('commit', '-qam', 'break driver')
+
+      expect(squashMerge('second')).toBe(true)
+    })
+
+    it('says which driver is missing its script', async () => {
+      await expect(configure('- name: gone\n  files: VERSION\n  script-path: bin/missing')).rejects.toThrow(
+        /"gone" can't read its script-path bin\/missing/,
+      )
+    })
   })
 })

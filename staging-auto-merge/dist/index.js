@@ -27,9 +27,9 @@ import require$$6 from "string_decoder";
 import require$$0$9 from "diagnostics_channel";
 import require$$2$3 from "child_process";
 import require$$6$1 from "timers";
-import { mkdir, writeFile, chmod, appendFile } from "node:fs/promises";
+import { mkdir, writeFile, chmod, readFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import require$$0$a from "process";
 var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
@@ -88,7 +88,7 @@ function toCommandProperties(annotationProperties) {
   };
 }
 utils$3.toCommandProperties = toCommandProperties;
-var __createBinding$4 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+var __createBinding$7 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
   if (k2 === void 0) k2 = k;
   var desc = Object.getOwnPropertyDescriptor(m, k);
   if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
@@ -101,27 +101,27 @@ var __createBinding$4 = commonjsGlobal && commonjsGlobal.__createBinding || (Obj
   if (k2 === void 0) k2 = k;
   o[k2] = m[k];
 });
-var __setModuleDefault$4 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+var __setModuleDefault$7 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
   Object.defineProperty(o, "default", { enumerable: true, value: v });
 } : function(o, v) {
   o["default"] = v;
 });
-var __importStar$4 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+var __importStar$7 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
   if (mod && mod.__esModule) return mod;
   var result = {};
   if (mod != null) {
-    for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding$4(result, mod, k);
+    for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding$7(result, mod, k);
   }
-  __setModuleDefault$4(result, mod);
+  __setModuleDefault$7(result, mod);
   return result;
 };
 Object.defineProperty(command, "__esModule", { value: true });
 command.issue = command.issueCommand = void 0;
-const os$1 = __importStar$4(require$$0);
+const os$2 = __importStar$7(require$$0);
 const utils_1$2 = utils$3;
 function issueCommand(command2, properties, message) {
   const cmd = new Command(command2, properties, message);
-  process.stdout.write(cmd.toString() + os$1.EOL);
+  process.stdout.write(cmd.toString() + os$2.EOL);
 }
 command.issueCommand = issueCommand;
 function issue(name, message = "") {
@@ -168,7 +168,7 @@ function escapeProperty(s) {
   return (0, utils_1$2.toCommandValue)(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").replace(/:/g, "%3A").replace(/,/g, "%2C");
 }
 var fileCommand = {};
-var __createBinding$3 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+var __createBinding$6 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
   if (k2 === void 0) k2 = k;
   var desc = Object.getOwnPropertyDescriptor(m, k);
   if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
@@ -181,25 +181,25 @@ var __createBinding$3 = commonjsGlobal && commonjsGlobal.__createBinding || (Obj
   if (k2 === void 0) k2 = k;
   o[k2] = m[k];
 });
-var __setModuleDefault$3 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+var __setModuleDefault$6 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
   Object.defineProperty(o, "default", { enumerable: true, value: v });
 } : function(o, v) {
   o["default"] = v;
 });
-var __importStar$3 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+var __importStar$6 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
   if (mod && mod.__esModule) return mod;
   var result = {};
   if (mod != null) {
-    for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding$3(result, mod, k);
+    for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding$6(result, mod, k);
   }
-  __setModuleDefault$3(result, mod);
+  __setModuleDefault$6(result, mod);
   return result;
 };
 Object.defineProperty(fileCommand, "__esModule", { value: true });
 fileCommand.prepareKeyValueMessage = fileCommand.issueFileCommand = void 0;
-const crypto = __importStar$3(require$$0$1);
-const fs = __importStar$3(require$$1);
-const os = __importStar$3(require$$0);
+const crypto = __importStar$6(require$$0$1);
+const fs = __importStar$6(require$$1);
+const os$1 = __importStar$6(require$$0);
 const utils_1$1 = utils$3;
 function issueFileCommand(command2, message) {
   const filePath = process.env[`GITHUB_${command2}`];
@@ -209,7 +209,7 @@ function issueFileCommand(command2, message) {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Missing file at path: ${filePath}`);
   }
-  fs.appendFileSync(filePath, `${(0, utils_1$1.toCommandValue)(message)}${os.EOL}`, {
+  fs.appendFileSync(filePath, `${(0, utils_1$1.toCommandValue)(message)}${os$1.EOL}`, {
     encoding: "utf8"
   });
 }
@@ -223,7 +223,7 @@ function prepareKeyValueMessage(key, value) {
   if (convertedValue.includes(delimiter)) {
     throw new Error(`Unexpected input: value should not contain the delimiter "${delimiter}"`);
   }
-  return `${key}<<${delimiter}${os.EOL}${convertedValue}${os.EOL}${delimiter}`;
+  return `${key}<<${delimiter}${os$1.EOL}${convertedValue}${os$1.EOL}${delimiter}`;
 }
 fileCommand.prepareKeyValueMessage = prepareKeyValueMessage;
 var oidcUtils = {};
@@ -308,7 +308,7 @@ var tunnel$2 = {};
 var tls$1 = require$$1$1;
 var http$2 = require$$2$1;
 var https$1 = require$$3$1;
-var events$1 = require$$4$1;
+var events$2 = require$$4$1;
 var util$k = require$$0$2;
 tunnel$2.httpOverHttp = httpOverHttp;
 tunnel$2.httpsOverHttp = httpsOverHttp;
@@ -359,7 +359,7 @@ function TunnelingAgent(options) {
     self2.removeSocket(socket);
   });
 }
-util$k.inherits(TunnelingAgent, events$1.EventEmitter);
+util$k.inherits(TunnelingAgent, events$2.EventEmitter);
 TunnelingAgent.prototype.addRequest = function addRequest(req, host, port, localAddress) {
   var self2 = this;
   var options = mergeOptions({ request: req }, self2.options, toOptions(host, port, localAddress));
@@ -964,14 +964,14 @@ function parseURL(url) {
     }
     const port = url.port != null ? url.port : url.protocol === "https:" ? 443 : 80;
     let origin = url.origin != null ? url.origin : `${url.protocol}//${url.hostname}:${port}`;
-    let path = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
+    let path2 = url.path != null ? url.path : `${url.pathname || ""}${url.search || ""}`;
     if (origin.endsWith("/")) {
       origin = origin.substring(0, origin.length - 1);
     }
-    if (path && !path.startsWith("/")) {
-      path = `/${path}`;
+    if (path2 && !path2.startsWith("/")) {
+      path2 = `/${path2}`;
     }
-    url = new URL(origin + path);
+    url = new URL(origin + path2);
   }
   return url;
 }
@@ -2576,19 +2576,19 @@ var hasRequiredBasename;
 function requireBasename() {
   if (hasRequiredBasename) return basename;
   hasRequiredBasename = 1;
-  basename = function basename2(path) {
-    if (typeof path !== "string") {
+  basename = function basename2(path2) {
+    if (typeof path2 !== "string") {
       return "";
     }
-    for (var i = path.length - 1; i >= 0; --i) {
-      switch (path.charCodeAt(i)) {
+    for (var i = path2.length - 1; i >= 0; --i) {
+      switch (path2.charCodeAt(i)) {
         case 47:
         case 92:
-          path = path.slice(i + 1);
-          return path === ".." || path === "." ? "" : path;
+          path2 = path2.slice(i + 1);
+          return path2 === ".." || path2 === "." ? "" : path2;
       }
     }
-    return path === ".." || path === "." ? "" : path;
+    return path2 === ".." || path2 === "." ? "" : path2;
   };
   return basename;
 }
@@ -3965,8 +3965,8 @@ function requireUtil$4() {
   function createDeferredPromise() {
     let res;
     let rej;
-    const promise = new Promise((resolve, reject) => {
-      res = resolve;
+    const promise = new Promise((resolve2, reject) => {
+      res = resolve2;
       rej = reject;
     });
     return { promise, resolve: res, reject: rej };
@@ -5472,8 +5472,8 @@ Content-Type: ${value.type || "application/octet-stream"}\r
               });
             }
           });
-          const busboyResolve = new Promise((resolve, reject) => {
-            busboy.on("finish", resolve);
+          const busboyResolve = new Promise((resolve2, reject) => {
+            busboy.on("finish", resolve2);
             busboy.on("error", (err) => reject(new TypeError(err)));
           });
           if (this.body !== null) for await (const chunk of consumeBody(this[kState].body)) busboy.write(chunk);
@@ -5599,7 +5599,7 @@ try {
 }
 let Request$1 = class Request {
   constructor(origin, {
-    path,
+    path: path2,
     method,
     body: body2,
     headers: headers2,
@@ -5613,11 +5613,11 @@ let Request$1 = class Request {
     throwOnError,
     expectContinue
   }, handler2) {
-    if (typeof path !== "string") {
+    if (typeof path2 !== "string") {
       throw new InvalidArgumentError$k("path must be a string");
-    } else if (path[0] !== "/" && !(path.startsWith("http://") || path.startsWith("https://")) && method !== "CONNECT") {
+    } else if (path2[0] !== "/" && !(path2.startsWith("http://") || path2.startsWith("https://")) && method !== "CONNECT") {
       throw new InvalidArgumentError$k("path must be an absolute URL or start with a slash");
-    } else if (invalidPathRegex.exec(path) !== null) {
+    } else if (invalidPathRegex.exec(path2) !== null) {
       throw new InvalidArgumentError$k("invalid request path");
     }
     if (typeof method !== "string") {
@@ -5680,7 +5680,7 @@ let Request$1 = class Request {
     this.completed = false;
     this.aborted = false;
     this.upgrade = upgrade2 || null;
-    this.path = query ? util$h.buildURL(path, query) : path;
+    this.path = query ? util$h.buildURL(path2, query) : path2;
     this.origin = origin;
     this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
     this.blocking = blocking == null ? false : blocking;
@@ -5988,9 +5988,9 @@ let DispatcherBase$4 = class DispatcherBase extends Dispatcher$2 {
   }
   close(callback) {
     if (callback === void 0) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve2, reject) => {
         this.close((err, data) => {
-          return err ? reject(err) : resolve(data);
+          return err ? reject(err) : resolve2(data);
         });
       });
     }
@@ -6028,12 +6028,12 @@ let DispatcherBase$4 = class DispatcherBase extends Dispatcher$2 {
       err = null;
     }
     if (callback === void 0) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve2, reject) => {
         this.destroy(err, (err2, data) => {
           return err2 ? (
             /* istanbul ignore next: should never error */
             reject(err2)
-          ) : resolve(data);
+          ) : resolve2(data);
         });
       });
     }
@@ -6657,9 +6657,9 @@ let RedirectHandler$2 = class RedirectHandler {
       return this.handler.onHeaders(statusCode, headers2, resume2, statusText);
     }
     const { origin, pathname, search } = util$f.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-    const path = search ? `${pathname}${search}` : pathname;
+    const path2 = search ? `${pathname}${search}` : pathname;
     this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-    this.opts.path = path;
+    this.opts.path = path2;
     this.opts.origin = origin;
     this.opts.maxRedirections = 0;
     this.opts.query = null;
@@ -7064,16 +7064,16 @@ let Client$4 = class Client extends DispatcherBase$3 {
     return this[kNeedDrain$3] < 2;
   }
   async [kClose$5]() {
-    return new Promise((resolve) => {
+    return new Promise((resolve2) => {
       if (!this[kSize$4]) {
-        resolve(null);
+        resolve2(null);
       } else {
-        this[kClosedResolve$1] = resolve;
+        this[kClosedResolve$1] = resolve2;
       }
     });
   }
   async [kDestroy$3](err) {
-    return new Promise((resolve) => {
+    return new Promise((resolve2) => {
       const requests = this[kQueue$1].splice(this[kPendingIdx]);
       for (let i = 0; i < requests.length; i++) {
         const request2 = requests[i];
@@ -7084,7 +7084,7 @@ let Client$4 = class Client extends DispatcherBase$3 {
           this[kClosedResolve$1]();
           this[kClosedResolve$1] = null;
         }
-        resolve();
+        resolve2();
       };
       if (this[kHTTP2Session] != null) {
         util$e.destroy(this[kHTTP2Session], err);
@@ -7664,7 +7664,7 @@ async function connect$1(client2) {
     });
   }
   try {
-    const socket = await new Promise((resolve, reject) => {
+    const socket = await new Promise((resolve2, reject) => {
       client2[kConnector]({
         host,
         hostname,
@@ -7676,7 +7676,7 @@ async function connect$1(client2) {
         if (err) {
           reject(err);
         } else {
-          resolve(socket2);
+          resolve2(socket2);
         }
       });
     });
@@ -7887,7 +7887,7 @@ function write(client2, request2) {
     writeH2(client2, client2[kHTTP2Session], request2);
     return;
   }
-  const { body: body2, method, path, host, upgrade: upgrade2, headers: headers2, blocking, reset } = request2;
+  const { body: body2, method, path: path2, host, upgrade: upgrade2, headers: headers2, blocking, reset } = request2;
   const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
   if (body2 && typeof body2.read === "function") {
     body2.read(0);
@@ -7937,7 +7937,7 @@ function write(client2, request2) {
   if (blocking) {
     socket[kBlocking] = true;
   }
-  let header = `${method} ${path} HTTP/1.1\r
+  let header = `${method} ${path2} HTTP/1.1\r
 `;
   if (typeof host === "string") {
     header += `host: ${host}\r
@@ -8000,7 +8000,7 @@ upgrade: ${upgrade2}\r
   return true;
 }
 function writeH2(client2, session, request2) {
-  const { body: body2, method, path, host, upgrade: upgrade2, expectContinue, signal, headers: reqHeaders } = request2;
+  const { body: body2, method, path: path2, host, upgrade: upgrade2, expectContinue, signal, headers: reqHeaders } = request2;
   let headers2;
   if (typeof reqHeaders === "string") headers2 = Request2[kHTTP2CopyHeaders](reqHeaders.trim());
   else headers2 = reqHeaders;
@@ -8043,7 +8043,7 @@ function writeH2(client2, session, request2) {
     });
     return true;
   }
-  headers2[HTTP2_HEADER_PATH] = path;
+  headers2[HTTP2_HEADER_PATH] = path2;
   headers2[HTTP2_HEADER_SCHEME] = "https";
   const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
   if (body2 && typeof body2.read === "function") {
@@ -8300,12 +8300,12 @@ async function writeIterable({ h2stream, body: body2, client: client2, request: 
       cb();
     }
   }
-  const waitForDrain = () => new Promise((resolve, reject) => {
+  const waitForDrain = () => new Promise((resolve2, reject) => {
     assert$5(callback === null);
     if (socket[kError]) {
       reject(socket[kError]);
     } else {
-      callback = resolve;
+      callback = resolve2;
     }
   });
   if (client2[kHTTPConnVersion] === "h2") {
@@ -8630,8 +8630,8 @@ let PoolBase$2 = class PoolBase extends DispatcherBase$2 {
     if (this[kQueue].isEmpty()) {
       return Promise.all(this[kClients$4].map((c) => c.close()));
     } else {
-      return new Promise((resolve) => {
-        this[kClosedResolve] = resolve;
+      return new Promise((resolve2) => {
+        this[kClosedResolve] = resolve2;
       });
     }
   }
@@ -9176,7 +9176,7 @@ var readable = class BodyReadable extends Readable$2 {
     if (this.closed) {
       return Promise.resolve(null);
     }
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve2, reject) => {
       const signalListenerCleanup = signal ? util$b.addAbortListener(signal, () => {
         this.destroy();
       }) : noop$1;
@@ -9185,7 +9185,7 @@ var readable = class BodyReadable extends Readable$2 {
         if (signal && signal.aborted) {
           reject(signal.reason || Object.assign(new Error("The operation was aborted"), { name: "AbortError" }));
         } else {
-          resolve(null);
+          resolve2(null);
         }
       }).on("error", noop$1).on("data", function(chunk) {
         limit -= chunk.length;
@@ -9207,11 +9207,11 @@ async function consume(stream2, type) {
     throw new TypeError("unusable");
   }
   assert$4(!stream2[kConsume]);
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve2, reject) => {
     stream2[kConsume] = {
       type,
       stream: stream2,
-      resolve,
+      resolve: resolve2,
       reject,
       length: 0,
       body: []
@@ -9246,12 +9246,12 @@ function consumeStart(consume2) {
   }
 }
 function consumeEnd(consume2) {
-  const { type, body: body2, resolve, stream: stream2, length } = consume2;
+  const { type, body: body2, resolve: resolve2, stream: stream2, length } = consume2;
   try {
     if (type === "text") {
-      resolve(toUSVString$1(Buffer.concat(body2)));
+      resolve2(toUSVString$1(Buffer.concat(body2)));
     } else if (type === "json") {
-      resolve(JSON.parse(Buffer.concat(body2)));
+      resolve2(JSON.parse(Buffer.concat(body2)));
     } else if (type === "arrayBuffer") {
       const dst = new Uint8Array(length);
       let pos = 0;
@@ -9259,12 +9259,12 @@ function consumeEnd(consume2) {
         dst.set(buf, pos);
         pos += buf.byteLength;
       }
-      resolve(dst.buffer);
+      resolve2(dst.buffer);
     } else if (type === "blob") {
       if (!Blob$1) {
         Blob$1 = require("buffer").Blob;
       }
-      resolve(new Blob$1(body2, { type: stream2[kContentType] }));
+      resolve2(new Blob$1(body2, { type: stream2[kContentType] }));
     }
     consumeFinish(consume2);
   } catch (err) {
@@ -9500,9 +9500,9 @@ class RequestHandler extends AsyncResource$4 {
 }
 function request$2(opts, callback) {
   if (callback === void 0) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve2, reject) => {
       request$2.call(this, opts, (err, data) => {
-        return err ? reject(err) : resolve(data);
+        return err ? reject(err) : resolve2(data);
       });
     });
   }
@@ -9669,9 +9669,9 @@ class StreamHandler extends AsyncResource$3 {
 }
 function stream(opts, factory, callback) {
   if (callback === void 0) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve2, reject) => {
       stream.call(this, opts, factory, (err, data) => {
-        return err ? reject(err) : resolve(data);
+        return err ? reject(err) : resolve2(data);
       });
     });
   }
@@ -9938,9 +9938,9 @@ class UpgradeHandler extends AsyncResource$1 {
 }
 function upgrade(opts, callback) {
   if (callback === void 0) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve2, reject) => {
       upgrade.call(this, opts, (err, data) => {
-        return err ? reject(err) : resolve(data);
+        return err ? reject(err) : resolve2(data);
       });
     });
   }
@@ -10022,9 +10022,9 @@ class ConnectHandler extends AsyncResource {
 }
 function connect(opts, callback) {
   if (callback === void 0) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve2, reject) => {
       connect.call(this, opts, (err, data) => {
-        return err ? reject(err) : resolve(data);
+        return err ? reject(err) : resolve2(data);
       });
     });
   }
@@ -10156,20 +10156,20 @@ function matchHeaders(mockDispatch2, headers2) {
   }
   return true;
 }
-function safeUrl(path) {
-  if (typeof path !== "string") {
-    return path;
+function safeUrl(path2) {
+  if (typeof path2 !== "string") {
+    return path2;
   }
-  const pathSegments = path.split("?");
+  const pathSegments = path2.split("?");
   if (pathSegments.length !== 2) {
-    return path;
+    return path2;
   }
   const qp = new URLSearchParams(pathSegments.pop());
   qp.sort();
   return [...pathSegments, qp.toString()].join("?");
 }
-function matchKey(mockDispatch2, { path, method, body: body2, headers: headers2 }) {
-  const pathMatch = matchValue$1(mockDispatch2.path, path);
+function matchKey(mockDispatch2, { path: path2, method, body: body2, headers: headers2 }) {
+  const pathMatch = matchValue$1(mockDispatch2.path, path2);
   const methodMatch = matchValue$1(mockDispatch2.method, method);
   const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue$1(mockDispatch2.body, body2) : true;
   const headersMatch = matchHeaders(mockDispatch2, headers2);
@@ -10187,7 +10187,7 @@ function getResponseData$2(data) {
 function getMockDispatch(mockDispatches, key) {
   const basePath = key.query ? buildURL$1(key.path, key.query) : key.path;
   const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
-  let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path }) => matchValue$1(safeUrl(path), resolvedPath));
+  let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path2 }) => matchValue$1(safeUrl(path2), resolvedPath));
   if (matchedMockDispatches.length === 0) {
     throw new MockNotMatchedError2(`Mock dispatch not matched for path '${resolvedPath}'`);
   }
@@ -10224,9 +10224,9 @@ function deleteMockDispatch(mockDispatches, key) {
   }
 }
 function buildKey$1(opts) {
-  const { path, method, body: body2, headers: headers2, query } = opts;
+  const { path: path2, method, body: body2, headers: headers2, query } = opts;
   return {
-    path,
+    path: path2,
     method,
     body: body2,
     headers: headers2,
@@ -10626,10 +10626,10 @@ var pendingInterceptorsFormatter = class PendingInterceptorsFormatter {
   }
   format(pendingInterceptors) {
     const withPrettyHeaders = pendingInterceptors.map(
-      ({ method, path, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+      ({ method, path: path2, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
         Method: method,
         Origin: origin,
-        Path: path,
+        Path: path2,
         "Status code": statusCode,
         Persistent: persist ? "✅" : "❌",
         Invocations: timesInvoked,
@@ -13511,7 +13511,7 @@ function requireFetch() {
     async function dispatch({ body: body2 }) {
       const url = requestCurrentURL(request2);
       const agent2 = fetchParams.controller.dispatcher;
-      return new Promise((resolve, reject) => agent2.dispatch(
+      return new Promise((resolve2, reject) => agent2.dispatch(
         {
           path: url.pathname + url.search,
           origin: url.origin,
@@ -13587,7 +13587,7 @@ function requireFetch() {
                 }
               }
             }
-            resolve({
+            resolve2({
               status,
               statusText,
               headersList: headers2[kHeadersList],
@@ -13630,7 +13630,7 @@ function requireFetch() {
               const val = headersList[n + 1].toString("latin1");
               headers2[kHeadersList].append(key, val);
             }
-            resolve({
+            resolve2({
               status,
               statusText: STATUS_CODES2[status],
               headersList: headers2[kHeadersList],
@@ -15191,8 +15191,8 @@ function requireUtil$1() {
       }
     }
   }
-  function validateCookiePath(path) {
-    for (const char of path) {
+  function validateCookiePath(path2) {
+    for (const char of path2) {
       const code = char.charCodeAt(0);
       if (code < 33 || char === ";") {
         throw new Error("Invalid cookie path");
@@ -15632,10 +15632,10 @@ function requireSymbols() {
   };
   return symbols;
 }
-var events;
+var events$1;
 var hasRequiredEvents;
 function requireEvents() {
-  if (hasRequiredEvents) return events;
+  if (hasRequiredEvents) return events$1;
   hasRequiredEvents = 1;
   const { webidl } = requireWebidl();
   const { kEnumerableProperty: kEnumerableProperty2 } = util$j;
@@ -15868,12 +15868,12 @@ function requireEvents() {
       converter: webidl.converters.any
     }
   ]);
-  events = {
+  events$1 = {
     MessageEvent,
     CloseEvent,
     ErrorEvent
   };
-  return events;
+  return events$1;
 }
 var util$1;
 var hasRequiredUtil;
@@ -16868,11 +16868,11 @@ function makeDispatcher(fn) {
       if (typeof opts.path !== "string") {
         throw new InvalidArgumentError2("invalid opts.path");
       }
-      let path = opts.path;
+      let path2 = opts.path;
       if (!opts.path.startsWith("/")) {
-        path = `/${path}`;
+        path2 = `/${path2}`;
       }
-      url = new URL(util.parseOrigin(url).origin + path);
+      url = new URL(util.parseOrigin(url).origin + path2);
     } else {
       if (!opts) {
         opts = typeof url === "object" ? url : {};
@@ -16944,7 +16944,7 @@ undici.MockClient = MockClient2;
 undici.MockPool = MockPool2;
 undici.MockAgent = MockAgent2;
 undici.mockErrors = mockErrors;
-var __createBinding$2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+var __createBinding$5 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
   if (k2 === void 0) k2 = k;
   var desc = Object.getOwnPropertyDescriptor(m, k);
   if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
@@ -16957,27 +16957,27 @@ var __createBinding$2 = commonjsGlobal && commonjsGlobal.__createBinding || (Obj
   if (k2 === void 0) k2 = k;
   o[k2] = m[k];
 });
-var __setModuleDefault$2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+var __setModuleDefault$5 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
   Object.defineProperty(o, "default", { enumerable: true, value: v });
 } : function(o, v) {
   o["default"] = v;
 });
-var __importStar$2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+var __importStar$5 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
   if (mod && mod.__esModule) return mod;
   var result = {};
   if (mod != null) {
-    for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding$2(result, mod, k);
+    for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding$5(result, mod, k);
   }
-  __setModuleDefault$2(result, mod);
+  __setModuleDefault$5(result, mod);
   return result;
 };
-var __awaiter$2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
+var __awaiter$5 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve) {
-      resolve(value);
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve, reject) {
+  return new (P || (P = Promise))(function(resolve2, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -16993,17 +16993,17 @@ var __awaiter$2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg
       }
     }
     function step(result) {
-      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
 };
 Object.defineProperty(lib, "__esModule", { value: true });
 lib.HttpClient = lib.isHttps = lib.HttpClientResponse = lib.HttpClientError = lib.getProxyUrl = lib.MediaTypes = lib.Headers = lib.HttpCodes = void 0;
-const http = __importStar$2(require$$2$1);
-const https = __importStar$2(require$$3$1);
-const pm = __importStar$2(proxy);
-const tunnel = __importStar$2(tunnel$1);
+const http = __importStar$5(require$$2$1);
+const https = __importStar$5(require$$3$1);
+const pm = __importStar$5(proxy);
+const tunnel = __importStar$5(tunnel$1);
 const undici_1$1 = undici;
 var HttpCodes;
 (function(HttpCodes2) {
@@ -17078,27 +17078,27 @@ class HttpClientResponse {
     this.message = message;
   }
   readBody() {
-    return __awaiter$2(this, void 0, void 0, function* () {
-      return new Promise((resolve) => __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
+      return new Promise((resolve2) => __awaiter$5(this, void 0, void 0, function* () {
         let output = Buffer.alloc(0);
         this.message.on("data", (chunk) => {
           output = Buffer.concat([output, chunk]);
         });
         this.message.on("end", () => {
-          resolve(output.toString());
+          resolve2(output.toString());
         });
       }));
     });
   }
   readBodyBuffer() {
-    return __awaiter$2(this, void 0, void 0, function* () {
-      return new Promise((resolve) => __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
+      return new Promise((resolve2) => __awaiter$5(this, void 0, void 0, function* () {
         const chunks = [];
         this.message.on("data", (chunk) => {
           chunks.push(chunk);
         });
         this.message.on("end", () => {
-          resolve(Buffer.concat(chunks));
+          resolve2(Buffer.concat(chunks));
         });
       }));
     });
@@ -17149,42 +17149,42 @@ class HttpClient {
     }
   }
   options(requestUrl, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("OPTIONS", requestUrl, null, additionalHeaders || {});
     });
   }
   get(requestUrl, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("GET", requestUrl, null, additionalHeaders || {});
     });
   }
   del(requestUrl, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("DELETE", requestUrl, null, additionalHeaders || {});
     });
   }
   post(requestUrl, data, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("POST", requestUrl, data, additionalHeaders || {});
     });
   }
   patch(requestUrl, data, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("PATCH", requestUrl, data, additionalHeaders || {});
     });
   }
   put(requestUrl, data, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("PUT", requestUrl, data, additionalHeaders || {});
     });
   }
   head(requestUrl, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request("HEAD", requestUrl, null, additionalHeaders || {});
     });
   }
   sendStream(verb, requestUrl, stream2, additionalHeaders) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       return this.request(verb, requestUrl, stream2, additionalHeaders);
     });
   }
@@ -17193,14 +17193,14 @@ class HttpClient {
    * Be aware that not found returns a null.  Other errors (4xx, 5xx) reject the promise
    */
   getJson(requestUrl, additionalHeaders = {}) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
       const res = yield this.get(requestUrl, additionalHeaders);
       return this._processResponse(res, this.requestOptions);
     });
   }
   postJson(requestUrl, obj, additionalHeaders = {}) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       const data = JSON.stringify(obj, null, 2);
       additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
       additionalHeaders[Headers.ContentType] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.ContentType, MediaTypes.ApplicationJson);
@@ -17209,7 +17209,7 @@ class HttpClient {
     });
   }
   putJson(requestUrl, obj, additionalHeaders = {}) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       const data = JSON.stringify(obj, null, 2);
       additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
       additionalHeaders[Headers.ContentType] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.ContentType, MediaTypes.ApplicationJson);
@@ -17218,7 +17218,7 @@ class HttpClient {
     });
   }
   patchJson(requestUrl, obj, additionalHeaders = {}) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       const data = JSON.stringify(obj, null, 2);
       additionalHeaders[Headers.Accept] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.Accept, MediaTypes.ApplicationJson);
       additionalHeaders[Headers.ContentType] = this._getExistingOrDefaultHeader(additionalHeaders, Headers.ContentType, MediaTypes.ApplicationJson);
@@ -17232,7 +17232,7 @@ class HttpClient {
    * Prefer get, del, post and patch
    */
   request(verb, requestUrl, data, headers2) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       if (this._disposed) {
         throw new Error("Client has already been disposed.");
       }
@@ -17306,15 +17306,15 @@ class HttpClient {
    * @param data
    */
   requestRaw(info, data) {
-    return __awaiter$2(this, void 0, void 0, function* () {
-      return new Promise((resolve, reject) => {
+    return __awaiter$5(this, void 0, void 0, function* () {
+      return new Promise((resolve2, reject) => {
         function callbackForResult(err, res) {
           if (err) {
             reject(err);
           } else if (!res) {
             reject(new Error("Unknown error"));
           } else {
-            resolve(res);
+            resolve2(res);
           }
         }
         this.requestRawWithCallback(info, data, callbackForResult);
@@ -17493,15 +17493,15 @@ class HttpClient {
     return proxyAgent2;
   }
   _performExponentialBackoff(retryNumber) {
-    return __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
       retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
       const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
-      return new Promise((resolve) => setTimeout(() => resolve(), ms));
+      return new Promise((resolve2) => setTimeout(() => resolve2(), ms));
     });
   }
   _processResponse(res, options) {
-    return __awaiter$2(this, void 0, void 0, function* () {
-      return new Promise((resolve, reject) => __awaiter$2(this, void 0, void 0, function* () {
+    return __awaiter$5(this, void 0, void 0, function* () {
+      return new Promise((resolve2, reject) => __awaiter$5(this, void 0, void 0, function* () {
         const statusCode = res.message.statusCode || 0;
         const response2 = {
           statusCode,
@@ -17509,7 +17509,7 @@ class HttpClient {
           headers: {}
         };
         if (statusCode === HttpCodes.NotFound) {
-          resolve(response2);
+          resolve2(response2);
         }
         function dateTimeDeserializer(key, value) {
           if (typeof value === "string") {
@@ -17548,7 +17548,7 @@ class HttpClient {
           err.result = response2.result;
           reject(err);
         } else {
-          resolve(response2);
+          resolve2(response2);
         }
       }));
     });
@@ -17557,13 +17557,13 @@ class HttpClient {
 lib.HttpClient = HttpClient;
 const lowercaseKeys$1 = (obj) => Object.keys(obj).reduce((c, k) => (c[k.toLowerCase()] = obj[k], c), {});
 var auth$1 = {};
-var __awaiter$1 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
+var __awaiter$4 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve) {
-      resolve(value);
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve, reject) {
+  return new (P || (P = Promise))(function(resolve2, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -17579,7 +17579,7 @@ var __awaiter$1 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg
       }
     }
     function step(result) {
-      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -17602,7 +17602,7 @@ class BasicCredentialHandler {
     return false;
   }
   handleAuthentication() {
-    return __awaiter$1(this, void 0, void 0, function* () {
+    return __awaiter$4(this, void 0, void 0, function* () {
       throw new Error("not implemented");
     });
   }
@@ -17625,7 +17625,7 @@ class BearerCredentialHandler {
     return false;
   }
   handleAuthentication() {
-    return __awaiter$1(this, void 0, void 0, function* () {
+    return __awaiter$4(this, void 0, void 0, function* () {
       throw new Error("not implemented");
     });
   }
@@ -17648,7 +17648,7 @@ class PersonalAccessTokenCredentialHandler {
     return false;
   }
   handleAuthentication() {
-    return __awaiter$1(this, void 0, void 0, function* () {
+    return __awaiter$4(this, void 0, void 0, function* () {
       throw new Error("not implemented");
     });
   }
@@ -17660,11 +17660,11 @@ function requireOidcUtils() {
   hasRequiredOidcUtils = 1;
   var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
     function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
+      return value instanceof P ? value : new P(function(resolve2) {
+        resolve2(value);
       });
     }
-    return new (P || (P = Promise))(function(resolve, reject) {
+    return new (P || (P = Promise))(function(resolve2, reject) {
       function fulfilled(value) {
         try {
           step(generator.next(value));
@@ -17680,7 +17680,7 @@ function requireOidcUtils() {
         }
       }
       function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+        result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
       }
       step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
@@ -17759,11 +17759,11 @@ function requireSummary() {
   (function(exports$1) {
     var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve) {
-          resolve(value);
+        return value instanceof P ? value : new P(function(resolve2) {
+          resolve2(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve, reject) {
+      return new (P || (P = Promise))(function(resolve2, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -17779,7 +17779,7 @@ function requireSummary() {
           }
         }
         function step(result) {
-          result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -18081,7 +18081,7 @@ function requirePathUtils() {
   };
   Object.defineProperty(pathUtils, "__esModule", { value: true });
   pathUtils.toPlatformPath = pathUtils.toWin32Path = pathUtils.toPosixPath = void 0;
-  const path = __importStar2(require$$1$5);
+  const path2 = __importStar2(require$$1$5);
   function toPosixPath(pth) {
     return pth.replace(/[\\]/g, "/");
   }
@@ -18091,115 +18091,134 @@ function requirePathUtils() {
   }
   pathUtils.toWin32Path = toWin32Path;
   function toPlatformPath(pth) {
-    return pth.replace(/[/\\]/g, path.sep);
+    return pth.replace(/[/\\]/g, path2.sep);
   }
   pathUtils.toPlatformPath = toPlatformPath;
   return pathUtils;
 }
 var platform = {};
-var exec = {};
+var exec$1 = {};
 var toolrunner = {};
-var io = {};
-var ioUtil = {};
-var hasRequiredIoUtil;
-function requireIoUtil() {
-  if (hasRequiredIoUtil) return ioUtil;
-  hasRequiredIoUtil = 1;
-  (function(exports$1) {
-    var __createBinding2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      Object.defineProperty(o, k2, { enumerable: true, get: function() {
-        return m[k];
-      } });
-    } : function(o, m, k, k2) {
-      if (k2 === void 0) k2 = k;
-      o[k2] = m[k];
-    });
-    var __setModuleDefault2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
-      Object.defineProperty(o, "default", { enumerable: true, value: v });
-    } : function(o, v) {
-      o["default"] = v;
-    });
-    var __importStar2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
-      if (mod && mod.__esModule) return mod;
-      var result = {};
-      if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding2(result, mod, k);
-      }
-      __setModuleDefault2(result, mod);
-      return result;
-    };
-    var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-      function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve) {
-          resolve(value);
-        });
-      }
-      return new (P || (P = Promise))(function(resolve, reject) {
-        function fulfilled(value) {
-          try {
-            step(generator.next(value));
-          } catch (e) {
-            reject(e);
-          }
-        }
-        function rejected(value) {
-          try {
-            step(generator["throw"](value));
-          } catch (e) {
-            reject(e);
-          }
-        }
-        function step(result) {
-          result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-        }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
+var io$1 = {};
+var ioUtil$2 = {};
+(function(exports$1) {
+  var __createBinding2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+    if (k2 === void 0) k2 = k;
+    Object.defineProperty(o, k2, { enumerable: true, get: function() {
+      return m[k];
+    } });
+  } : function(o, m, k, k2) {
+    if (k2 === void 0) k2 = k;
+    o[k2] = m[k];
+  });
+  var __setModuleDefault2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+  } : function(o, v) {
+    o["default"] = v;
+  });
+  var __importStar2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) {
+      for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding2(result, mod, k);
+    }
+    __setModuleDefault2(result, mod);
+    return result;
+  };
+  var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
+    function adopt(value) {
+      return value instanceof P ? value : new P(function(resolve2) {
+        resolve2(value);
       });
-    };
-    var _a;
-    Object.defineProperty(exports$1, "__esModule", { value: true });
-    exports$1.getCmdPath = exports$1.tryGetExecutablePath = exports$1.isRooted = exports$1.isDirectory = exports$1.exists = exports$1.READONLY = exports$1.UV_FS_O_EXLOCK = exports$1.IS_WINDOWS = exports$1.unlink = exports$1.symlink = exports$1.stat = exports$1.rmdir = exports$1.rm = exports$1.rename = exports$1.readlink = exports$1.readdir = exports$1.open = exports$1.mkdir = exports$1.lstat = exports$1.copyFile = exports$1.chmod = void 0;
-    const fs2 = __importStar2(require$$1);
-    const path = __importStar2(require$$1$5);
-    _a = fs2.promises, exports$1.chmod = _a.chmod, exports$1.copyFile = _a.copyFile, exports$1.lstat = _a.lstat, exports$1.mkdir = _a.mkdir, exports$1.open = _a.open, exports$1.readdir = _a.readdir, exports$1.readlink = _a.readlink, exports$1.rename = _a.rename, exports$1.rm = _a.rm, exports$1.rmdir = _a.rmdir, exports$1.stat = _a.stat, exports$1.symlink = _a.symlink, exports$1.unlink = _a.unlink;
-    exports$1.IS_WINDOWS = process.platform === "win32";
-    exports$1.UV_FS_O_EXLOCK = 268435456;
-    exports$1.READONLY = fs2.constants.O_RDONLY;
-    function exists(fsPath) {
-      return __awaiter2(this, void 0, void 0, function* () {
+    }
+    return new (P || (P = Promise))(function(resolve2, reject) {
+      function fulfilled(value) {
         try {
-          yield exports$1.stat(fsPath);
-        } catch (err) {
-          if (err.code === "ENOENT") {
-            return false;
-          }
-          throw err;
+          step(generator.next(value));
+        } catch (e) {
+          reject(e);
         }
-        return true;
-      });
-    }
-    exports$1.exists = exists;
-    function isDirectory(fsPath, useStat = false) {
-      return __awaiter2(this, void 0, void 0, function* () {
-        const stats = useStat ? yield exports$1.stat(fsPath) : yield exports$1.lstat(fsPath);
-        return stats.isDirectory();
-      });
-    }
-    exports$1.isDirectory = isDirectory;
-    function isRooted(p) {
-      p = normalizeSeparators(p);
-      if (!p) {
-        throw new Error('isRooted() parameter "p" cannot be empty');
       }
-      if (exports$1.IS_WINDOWS) {
-        return p.startsWith("\\") || /^[A-Z]:/i.test(p);
+      function rejected(value) {
+        try {
+          step(generator["throw"](value));
+        } catch (e) {
+          reject(e);
+        }
       }
-      return p.startsWith("/");
+      function step(result) {
+        result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+      }
+      step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+  };
+  var _a;
+  Object.defineProperty(exports$1, "__esModule", { value: true });
+  exports$1.getCmdPath = exports$1.tryGetExecutablePath = exports$1.isRooted = exports$1.isDirectory = exports$1.exists = exports$1.READONLY = exports$1.UV_FS_O_EXLOCK = exports$1.IS_WINDOWS = exports$1.unlink = exports$1.symlink = exports$1.stat = exports$1.rmdir = exports$1.rm = exports$1.rename = exports$1.readlink = exports$1.readdir = exports$1.open = exports$1.mkdir = exports$1.lstat = exports$1.copyFile = exports$1.chmod = void 0;
+  const fs2 = __importStar2(require$$1);
+  const path2 = __importStar2(require$$1$5);
+  _a = fs2.promises, exports$1.chmod = _a.chmod, exports$1.copyFile = _a.copyFile, exports$1.lstat = _a.lstat, exports$1.mkdir = _a.mkdir, exports$1.open = _a.open, exports$1.readdir = _a.readdir, exports$1.readlink = _a.readlink, exports$1.rename = _a.rename, exports$1.rm = _a.rm, exports$1.rmdir = _a.rmdir, exports$1.stat = _a.stat, exports$1.symlink = _a.symlink, exports$1.unlink = _a.unlink;
+  exports$1.IS_WINDOWS = process.platform === "win32";
+  exports$1.UV_FS_O_EXLOCK = 268435456;
+  exports$1.READONLY = fs2.constants.O_RDONLY;
+  function exists(fsPath) {
+    return __awaiter2(this, void 0, void 0, function* () {
+      try {
+        yield exports$1.stat(fsPath);
+      } catch (err) {
+        if (err.code === "ENOENT") {
+          return false;
+        }
+        throw err;
+      }
+      return true;
+    });
+  }
+  exports$1.exists = exists;
+  function isDirectory(fsPath, useStat = false) {
+    return __awaiter2(this, void 0, void 0, function* () {
+      const stats = useStat ? yield exports$1.stat(fsPath) : yield exports$1.lstat(fsPath);
+      return stats.isDirectory();
+    });
+  }
+  exports$1.isDirectory = isDirectory;
+  function isRooted(p) {
+    p = normalizeSeparators(p);
+    if (!p) {
+      throw new Error('isRooted() parameter "p" cannot be empty');
     }
-    exports$1.isRooted = isRooted;
-    function tryGetExecutablePath(filePath, extensions) {
-      return __awaiter2(this, void 0, void 0, function* () {
-        let stats = void 0;
+    if (exports$1.IS_WINDOWS) {
+      return p.startsWith("\\") || /^[A-Z]:/i.test(p);
+    }
+    return p.startsWith("/");
+  }
+  exports$1.isRooted = isRooted;
+  function tryGetExecutablePath(filePath, extensions) {
+    return __awaiter2(this, void 0, void 0, function* () {
+      let stats = void 0;
+      try {
+        stats = yield exports$1.stat(filePath);
+      } catch (err) {
+        if (err.code !== "ENOENT") {
+          console.log(`Unexpected error attempting to determine if executable file exists '${filePath}': ${err}`);
+        }
+      }
+      if (stats && stats.isFile()) {
+        if (exports$1.IS_WINDOWS) {
+          const upperExt = path2.extname(filePath).toUpperCase();
+          if (extensions.some((validExt) => validExt.toUpperCase() === upperExt)) {
+            return filePath;
+          }
+        } else {
+          if (isUnixExecutable(stats)) {
+            return filePath;
+          }
+        }
+      }
+      const originalFilePath = filePath;
+      for (const extension of extensions) {
+        filePath = originalFilePath + extension;
+        stats = void 0;
         try {
           stats = yield exports$1.stat(filePath);
         } catch (err) {
@@ -18209,908 +18228,865 @@ function requireIoUtil() {
         }
         if (stats && stats.isFile()) {
           if (exports$1.IS_WINDOWS) {
-            const upperExt = path.extname(filePath).toUpperCase();
-            if (extensions.some((validExt) => validExt.toUpperCase() === upperExt)) {
-              return filePath;
+            try {
+              const directory = path2.dirname(filePath);
+              const upperName = path2.basename(filePath).toUpperCase();
+              for (const actualName of yield exports$1.readdir(directory)) {
+                if (upperName === actualName.toUpperCase()) {
+                  filePath = path2.join(directory, actualName);
+                  break;
+                }
+              }
+            } catch (err) {
+              console.log(`Unexpected error attempting to determine the actual case of the file '${filePath}': ${err}`);
             }
+            return filePath;
           } else {
             if (isUnixExecutable(stats)) {
               return filePath;
             }
           }
         }
-        const originalFilePath = filePath;
-        for (const extension of extensions) {
-          filePath = originalFilePath + extension;
-          stats = void 0;
-          try {
-            stats = yield exports$1.stat(filePath);
-          } catch (err) {
-            if (err.code !== "ENOENT") {
-              console.log(`Unexpected error attempting to determine if executable file exists '${filePath}': ${err}`);
-            }
-          }
-          if (stats && stats.isFile()) {
-            if (exports$1.IS_WINDOWS) {
-              try {
-                const directory = path.dirname(filePath);
-                const upperName = path.basename(filePath).toUpperCase();
-                for (const actualName of yield exports$1.readdir(directory)) {
-                  if (upperName === actualName.toUpperCase()) {
-                    filePath = path.join(directory, actualName);
-                    break;
-                  }
-                }
-              } catch (err) {
-                console.log(`Unexpected error attempting to determine the actual case of the file '${filePath}': ${err}`);
-              }
-              return filePath;
-            } else {
-              if (isUnixExecutable(stats)) {
-                return filePath;
-              }
-            }
-          }
-        }
-        return "";
-      });
-    }
-    exports$1.tryGetExecutablePath = tryGetExecutablePath;
-    function normalizeSeparators(p) {
-      p = p || "";
-      if (exports$1.IS_WINDOWS) {
-        p = p.replace(/\//g, "\\");
-        return p.replace(/\\\\+/g, "\\");
-      }
-      return p.replace(/\/\/+/g, "/");
-    }
-    function isUnixExecutable(stats) {
-      return (stats.mode & 1) > 0 || (stats.mode & 8) > 0 && stats.gid === process.getgid() || (stats.mode & 64) > 0 && stats.uid === process.getuid();
-    }
-    function getCmdPath() {
-      var _a2;
-      return (_a2 = process.env["COMSPEC"]) !== null && _a2 !== void 0 ? _a2 : `cmd.exe`;
-    }
-    exports$1.getCmdPath = getCmdPath;
-  })(ioUtil);
-  return ioUtil;
-}
-var hasRequiredIo;
-function requireIo() {
-  if (hasRequiredIo) return io;
-  hasRequiredIo = 1;
-  var __createBinding2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-    if (k2 === void 0) k2 = k;
-    Object.defineProperty(o, k2, { enumerable: true, get: function() {
-      return m[k];
-    } });
-  } : function(o, m, k, k2) {
-    if (k2 === void 0) k2 = k;
-    o[k2] = m[k];
-  });
-  var __setModuleDefault2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-  } : function(o, v) {
-    o["default"] = v;
-  });
-  var __importStar2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) {
-      for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding2(result, mod, k);
-    }
-    __setModuleDefault2(result, mod);
-    return result;
-  };
-  var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
-    }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  Object.defineProperty(io, "__esModule", { value: true });
-  io.findInPath = io.which = io.mkdirP = io.rmRF = io.mv = io.cp = void 0;
-  const assert_1 = require$$0$3;
-  const path = __importStar2(require$$1$5);
-  const ioUtil2 = __importStar2(requireIoUtil());
-  function cp(source, dest, options = {}) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      const { force, recursive, copySourceDirectory } = readCopyOptions(options);
-      const destStat = (yield ioUtil2.exists(dest)) ? yield ioUtil2.stat(dest) : null;
-      if (destStat && destStat.isFile() && !force) {
-        return;
-      }
-      const newDest = destStat && destStat.isDirectory() && copySourceDirectory ? path.join(dest, path.basename(source)) : dest;
-      if (!(yield ioUtil2.exists(source))) {
-        throw new Error(`no such file or directory: ${source}`);
-      }
-      const sourceStat = yield ioUtil2.stat(source);
-      if (sourceStat.isDirectory()) {
-        if (!recursive) {
-          throw new Error(`Failed to copy. ${source} is a directory, but tried to copy without recursive flag.`);
-        } else {
-          yield cpDirRecursive(source, newDest, 0, force);
-        }
-      } else {
-        if (path.relative(source, newDest) === "") {
-          throw new Error(`'${newDest}' and '${source}' are the same file`);
-        }
-        yield copyFile(source, newDest, force);
-      }
-    });
-  }
-  io.cp = cp;
-  function mv(source, dest, options = {}) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      if (yield ioUtil2.exists(dest)) {
-        let destExists = true;
-        if (yield ioUtil2.isDirectory(dest)) {
-          dest = path.join(dest, path.basename(source));
-          destExists = yield ioUtil2.exists(dest);
-        }
-        if (destExists) {
-          if (options.force == null || options.force) {
-            yield rmRF(dest);
-          } else {
-            throw new Error("Destination already exists");
-          }
-        }
-      }
-      yield mkdirP(path.dirname(dest));
-      yield ioUtil2.rename(source, dest);
-    });
-  }
-  io.mv = mv;
-  function rmRF(inputPath) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      if (ioUtil2.IS_WINDOWS) {
-        if (/[*"<>|]/.test(inputPath)) {
-          throw new Error('File path must not contain `*`, `"`, `<`, `>` or `|` on Windows');
-        }
-      }
-      try {
-        yield ioUtil2.rm(inputPath, {
-          force: true,
-          maxRetries: 3,
-          recursive: true,
-          retryDelay: 300
-        });
-      } catch (err) {
-        throw new Error(`File was unable to be removed ${err}`);
-      }
-    });
-  }
-  io.rmRF = rmRF;
-  function mkdirP(fsPath) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      assert_1.ok(fsPath, "a path argument must be provided");
-      yield ioUtil2.mkdir(fsPath, { recursive: true });
-    });
-  }
-  io.mkdirP = mkdirP;
-  function which(tool, check) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      if (!tool) {
-        throw new Error("parameter 'tool' is required");
-      }
-      if (check) {
-        const result = yield which(tool, false);
-        if (!result) {
-          if (ioUtil2.IS_WINDOWS) {
-            throw new Error(`Unable to locate executable file: ${tool}. Please verify either the file path exists or the file can be found within a directory specified by the PATH environment variable. Also verify the file has a valid extension for an executable file.`);
-          } else {
-            throw new Error(`Unable to locate executable file: ${tool}. Please verify either the file path exists or the file can be found within a directory specified by the PATH environment variable. Also check the file mode to verify the file is executable.`);
-          }
-        }
-        return result;
-      }
-      const matches = yield findInPath(tool);
-      if (matches && matches.length > 0) {
-        return matches[0];
       }
       return "";
     });
   }
-  io.which = which;
-  function findInPath(tool) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      if (!tool) {
-        throw new Error("parameter 'tool' is required");
-      }
-      const extensions = [];
-      if (ioUtil2.IS_WINDOWS && process.env["PATHEXT"]) {
-        for (const extension of process.env["PATHEXT"].split(path.delimiter)) {
-          if (extension) {
-            extensions.push(extension);
-          }
-        }
-      }
-      if (ioUtil2.isRooted(tool)) {
-        const filePath = yield ioUtil2.tryGetExecutablePath(tool, extensions);
-        if (filePath) {
-          return [filePath];
-        }
-        return [];
-      }
-      if (tool.includes(path.sep)) {
-        return [];
-      }
-      const directories = [];
-      if (process.env.PATH) {
-        for (const p of process.env.PATH.split(path.delimiter)) {
-          if (p) {
-            directories.push(p);
-          }
-        }
-      }
-      const matches = [];
-      for (const directory of directories) {
-        const filePath = yield ioUtil2.tryGetExecutablePath(path.join(directory, tool), extensions);
-        if (filePath) {
-          matches.push(filePath);
-        }
-      }
-      return matches;
+  exports$1.tryGetExecutablePath = tryGetExecutablePath;
+  function normalizeSeparators(p) {
+    p = p || "";
+    if (exports$1.IS_WINDOWS) {
+      p = p.replace(/\//g, "\\");
+      return p.replace(/\\\\+/g, "\\");
+    }
+    return p.replace(/\/\/+/g, "/");
+  }
+  function isUnixExecutable(stats) {
+    return (stats.mode & 1) > 0 || (stats.mode & 8) > 0 && stats.gid === process.getgid() || (stats.mode & 64) > 0 && stats.uid === process.getuid();
+  }
+  function getCmdPath() {
+    var _a2;
+    return (_a2 = process.env["COMSPEC"]) !== null && _a2 !== void 0 ? _a2 : `cmd.exe`;
+  }
+  exports$1.getCmdPath = getCmdPath;
+})(ioUtil$2);
+var __createBinding$4 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+  if (k2 === void 0) k2 = k;
+  Object.defineProperty(o, k2, { enumerable: true, get: function() {
+    return m[k];
+  } });
+} : function(o, m, k, k2) {
+  if (k2 === void 0) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault$4 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+  Object.defineProperty(o, "default", { enumerable: true, value: v });
+} : function(o, v) {
+  o["default"] = v;
+});
+var __importStar$4 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+  if (mod && mod.__esModule) return mod;
+  var result = {};
+  if (mod != null) {
+    for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding$4(result, mod, k);
+  }
+  __setModuleDefault$4(result, mod);
+  return result;
+};
+var __awaiter$3 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
     });
   }
-  io.findInPath = findInPath;
-  function readCopyOptions(options) {
-    const force = options.force == null ? true : options.force;
-    const recursive = Boolean(options.recursive);
-    const copySourceDirectory = options.copySourceDirectory == null ? true : Boolean(options.copySourceDirectory);
-    return { force, recursive, copySourceDirectory };
-  }
-  function cpDirRecursive(sourceDir, destDir, currentDepth, force) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      if (currentDepth >= 255)
-        return;
-      currentDepth++;
-      yield mkdirP(destDir);
-      const files = yield ioUtil2.readdir(sourceDir);
-      for (const fileName of files) {
-        const srcFile = `${sourceDir}/${fileName}`;
-        const destFile = `${destDir}/${fileName}`;
-        const srcFileStat = yield ioUtil2.lstat(srcFile);
-        if (srcFileStat.isDirectory()) {
-          yield cpDirRecursive(srcFile, destFile, currentDepth, force);
-        } else {
-          yield copyFile(srcFile, destFile, force);
-        }
+  return new (P || (P = Promise))(function(resolve2, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
       }
-      yield ioUtil2.chmod(destDir, (yield ioUtil2.stat(sourceDir)).mode);
-    });
-  }
-  function copyFile(srcFile, destFile, force) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      if ((yield ioUtil2.lstat(srcFile)).isSymbolicLink()) {
-        try {
-          yield ioUtil2.lstat(destFile);
-          yield ioUtil2.unlink(destFile);
-        } catch (e) {
-          if (e.code === "EPERM") {
-            yield ioUtil2.chmod(destFile, "0666");
-            yield ioUtil2.unlink(destFile);
-          }
-        }
-        const symlinkFull = yield ioUtil2.readlink(srcFile);
-        yield ioUtil2.symlink(symlinkFull, destFile, ioUtil2.IS_WINDOWS ? "junction" : null);
-      } else if (!(yield ioUtil2.exists(destFile)) || force) {
-        yield ioUtil2.copyFile(srcFile, destFile);
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
       }
-    });
-  }
-  return io;
-}
-var hasRequiredToolrunner;
-function requireToolrunner() {
-  if (hasRequiredToolrunner) return toolrunner;
-  hasRequiredToolrunner = 1;
-  var __createBinding2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-    if (k2 === void 0) k2 = k;
-    Object.defineProperty(o, k2, { enumerable: true, get: function() {
-      return m[k];
-    } });
-  } : function(o, m, k, k2) {
-    if (k2 === void 0) k2 = k;
-    o[k2] = m[k];
+    }
+    function step(result) {
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
-  var __setModuleDefault2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-  } : function(o, v) {
-    o["default"] = v;
-  });
-  var __importStar2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) {
-      for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding2(result, mod, k);
+};
+Object.defineProperty(io$1, "__esModule", { value: true });
+io$1.findInPath = io$1.which = io$1.mkdirP = io$1.rmRF = io$1.mv = io$1.cp = void 0;
+const assert_1 = require$$0$3;
+const path$1 = __importStar$4(require$$1$5);
+const ioUtil$1 = __importStar$4(ioUtil$2);
+function cp(source, dest, options = {}) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    const { force, recursive, copySourceDirectory } = readCopyOptions(options);
+    const destStat = (yield ioUtil$1.exists(dest)) ? yield ioUtil$1.stat(dest) : null;
+    if (destStat && destStat.isFile() && !force) {
+      return;
     }
-    __setModuleDefault2(result, mod);
-    return result;
-  };
-  var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
+    const newDest = destStat && destStat.isDirectory() && copySourceDirectory ? path$1.join(dest, path$1.basename(source)) : dest;
+    if (!(yield ioUtil$1.exists(source))) {
+      throw new Error(`no such file or directory: ${source}`);
     }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
-        }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  Object.defineProperty(toolrunner, "__esModule", { value: true });
-  toolrunner.argStringToArray = toolrunner.ToolRunner = void 0;
-  const os2 = __importStar2(require$$0);
-  const events2 = __importStar2(require$$4$1);
-  const child = __importStar2(require$$2$3);
-  const path = __importStar2(require$$1$5);
-  const io2 = __importStar2(requireIo());
-  const ioUtil2 = __importStar2(requireIoUtil());
-  const timers_1 = require$$6$1;
-  const IS_WINDOWS = process.platform === "win32";
-  class ToolRunner extends events2.EventEmitter {
-    constructor(toolPath, args, options) {
-      super();
-      if (!toolPath) {
-        throw new Error("Parameter 'toolPath' cannot be null or empty.");
-      }
-      this.toolPath = toolPath;
-      this.args = args || [];
-      this.options = options || {};
-    }
-    _debug(message) {
-      if (this.options.listeners && this.options.listeners.debug) {
-        this.options.listeners.debug(message);
-      }
-    }
-    _getCommandString(options, noPrefix) {
-      const toolPath = this._getSpawnFileName();
-      const args = this._getSpawnArgs(options);
-      let cmd = noPrefix ? "" : "[command]";
-      if (IS_WINDOWS) {
-        if (this._isCmdFile()) {
-          cmd += toolPath;
-          for (const a of args) {
-            cmd += ` ${a}`;
-          }
-        } else if (options.windowsVerbatimArguments) {
-          cmd += `"${toolPath}"`;
-          for (const a of args) {
-            cmd += ` ${a}`;
-          }
-        } else {
-          cmd += this._windowsQuoteCmdArg(toolPath);
-          for (const a of args) {
-            cmd += ` ${this._windowsQuoteCmdArg(a)}`;
-          }
-        }
+    const sourceStat = yield ioUtil$1.stat(source);
+    if (sourceStat.isDirectory()) {
+      if (!recursive) {
+        throw new Error(`Failed to copy. ${source} is a directory, but tried to copy without recursive flag.`);
       } else {
+        yield cpDirRecursive(source, newDest, 0, force);
+      }
+    } else {
+      if (path$1.relative(source, newDest) === "") {
+        throw new Error(`'${newDest}' and '${source}' are the same file`);
+      }
+      yield copyFile(source, newDest, force);
+    }
+  });
+}
+io$1.cp = cp;
+function mv(source, dest, options = {}) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    if (yield ioUtil$1.exists(dest)) {
+      let destExists = true;
+      if (yield ioUtil$1.isDirectory(dest)) {
+        dest = path$1.join(dest, path$1.basename(source));
+        destExists = yield ioUtil$1.exists(dest);
+      }
+      if (destExists) {
+        if (options.force == null || options.force) {
+          yield rmRF(dest);
+        } else {
+          throw new Error("Destination already exists");
+        }
+      }
+    }
+    yield mkdirP(path$1.dirname(dest));
+    yield ioUtil$1.rename(source, dest);
+  });
+}
+io$1.mv = mv;
+function rmRF(inputPath) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    if (ioUtil$1.IS_WINDOWS) {
+      if (/[*"<>|]/.test(inputPath)) {
+        throw new Error('File path must not contain `*`, `"`, `<`, `>` or `|` on Windows');
+      }
+    }
+    try {
+      yield ioUtil$1.rm(inputPath, {
+        force: true,
+        maxRetries: 3,
+        recursive: true,
+        retryDelay: 300
+      });
+    } catch (err) {
+      throw new Error(`File was unable to be removed ${err}`);
+    }
+  });
+}
+io$1.rmRF = rmRF;
+function mkdirP(fsPath) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    assert_1.ok(fsPath, "a path argument must be provided");
+    yield ioUtil$1.mkdir(fsPath, { recursive: true });
+  });
+}
+io$1.mkdirP = mkdirP;
+function which(tool, check) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    if (!tool) {
+      throw new Error("parameter 'tool' is required");
+    }
+    if (check) {
+      const result = yield which(tool, false);
+      if (!result) {
+        if (ioUtil$1.IS_WINDOWS) {
+          throw new Error(`Unable to locate executable file: ${tool}. Please verify either the file path exists or the file can be found within a directory specified by the PATH environment variable. Also verify the file has a valid extension for an executable file.`);
+        } else {
+          throw new Error(`Unable to locate executable file: ${tool}. Please verify either the file path exists or the file can be found within a directory specified by the PATH environment variable. Also check the file mode to verify the file is executable.`);
+        }
+      }
+      return result;
+    }
+    const matches = yield findInPath(tool);
+    if (matches && matches.length > 0) {
+      return matches[0];
+    }
+    return "";
+  });
+}
+io$1.which = which;
+function findInPath(tool) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    if (!tool) {
+      throw new Error("parameter 'tool' is required");
+    }
+    const extensions = [];
+    if (ioUtil$1.IS_WINDOWS && process.env["PATHEXT"]) {
+      for (const extension of process.env["PATHEXT"].split(path$1.delimiter)) {
+        if (extension) {
+          extensions.push(extension);
+        }
+      }
+    }
+    if (ioUtil$1.isRooted(tool)) {
+      const filePath = yield ioUtil$1.tryGetExecutablePath(tool, extensions);
+      if (filePath) {
+        return [filePath];
+      }
+      return [];
+    }
+    if (tool.includes(path$1.sep)) {
+      return [];
+    }
+    const directories = [];
+    if (process.env.PATH) {
+      for (const p of process.env.PATH.split(path$1.delimiter)) {
+        if (p) {
+          directories.push(p);
+        }
+      }
+    }
+    const matches = [];
+    for (const directory of directories) {
+      const filePath = yield ioUtil$1.tryGetExecutablePath(path$1.join(directory, tool), extensions);
+      if (filePath) {
+        matches.push(filePath);
+      }
+    }
+    return matches;
+  });
+}
+io$1.findInPath = findInPath;
+function readCopyOptions(options) {
+  const force = options.force == null ? true : options.force;
+  const recursive = Boolean(options.recursive);
+  const copySourceDirectory = options.copySourceDirectory == null ? true : Boolean(options.copySourceDirectory);
+  return { force, recursive, copySourceDirectory };
+}
+function cpDirRecursive(sourceDir, destDir, currentDepth, force) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    if (currentDepth >= 255)
+      return;
+    currentDepth++;
+    yield mkdirP(destDir);
+    const files = yield ioUtil$1.readdir(sourceDir);
+    for (const fileName of files) {
+      const srcFile = `${sourceDir}/${fileName}`;
+      const destFile = `${destDir}/${fileName}`;
+      const srcFileStat = yield ioUtil$1.lstat(srcFile);
+      if (srcFileStat.isDirectory()) {
+        yield cpDirRecursive(srcFile, destFile, currentDepth, force);
+      } else {
+        yield copyFile(srcFile, destFile, force);
+      }
+    }
+    yield ioUtil$1.chmod(destDir, (yield ioUtil$1.stat(sourceDir)).mode);
+  });
+}
+function copyFile(srcFile, destFile, force) {
+  return __awaiter$3(this, void 0, void 0, function* () {
+    if ((yield ioUtil$1.lstat(srcFile)).isSymbolicLink()) {
+      try {
+        yield ioUtil$1.lstat(destFile);
+        yield ioUtil$1.unlink(destFile);
+      } catch (e) {
+        if (e.code === "EPERM") {
+          yield ioUtil$1.chmod(destFile, "0666");
+          yield ioUtil$1.unlink(destFile);
+        }
+      }
+      const symlinkFull = yield ioUtil$1.readlink(srcFile);
+      yield ioUtil$1.symlink(symlinkFull, destFile, ioUtil$1.IS_WINDOWS ? "junction" : null);
+    } else if (!(yield ioUtil$1.exists(destFile)) || force) {
+      yield ioUtil$1.copyFile(srcFile, destFile);
+    }
+  });
+}
+var __createBinding$3 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+  if (k2 === void 0) k2 = k;
+  Object.defineProperty(o, k2, { enumerable: true, get: function() {
+    return m[k];
+  } });
+} : function(o, m, k, k2) {
+  if (k2 === void 0) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault$3 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+  Object.defineProperty(o, "default", { enumerable: true, value: v });
+} : function(o, v) {
+  o["default"] = v;
+});
+var __importStar$3 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+  if (mod && mod.__esModule) return mod;
+  var result = {};
+  if (mod != null) {
+    for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding$3(result, mod, k);
+  }
+  __setModuleDefault$3(result, mod);
+  return result;
+};
+var __awaiter$2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve2, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+};
+Object.defineProperty(toolrunner, "__esModule", { value: true });
+toolrunner.argStringToArray = toolrunner.ToolRunner = void 0;
+const os = __importStar$3(require$$0);
+const events = __importStar$3(require$$4$1);
+const child = __importStar$3(require$$2$3);
+const path = __importStar$3(require$$1$5);
+const io = __importStar$3(io$1);
+const ioUtil = __importStar$3(ioUtil$2);
+const timers_1 = require$$6$1;
+const IS_WINDOWS = process.platform === "win32";
+class ToolRunner extends events.EventEmitter {
+  constructor(toolPath, args, options) {
+    super();
+    if (!toolPath) {
+      throw new Error("Parameter 'toolPath' cannot be null or empty.");
+    }
+    this.toolPath = toolPath;
+    this.args = args || [];
+    this.options = options || {};
+  }
+  _debug(message) {
+    if (this.options.listeners && this.options.listeners.debug) {
+      this.options.listeners.debug(message);
+    }
+  }
+  _getCommandString(options, noPrefix) {
+    const toolPath = this._getSpawnFileName();
+    const args = this._getSpawnArgs(options);
+    let cmd = noPrefix ? "" : "[command]";
+    if (IS_WINDOWS) {
+      if (this._isCmdFile()) {
         cmd += toolPath;
         for (const a of args) {
           cmd += ` ${a}`;
         }
-      }
-      return cmd;
-    }
-    _processLineBuffer(data, strBuffer, onLine) {
-      try {
-        let s = strBuffer + data.toString();
-        let n = s.indexOf(os2.EOL);
-        while (n > -1) {
-          const line = s.substring(0, n);
-          onLine(line);
-          s = s.substring(n + os2.EOL.length);
-          n = s.indexOf(os2.EOL);
+      } else if (options.windowsVerbatimArguments) {
+        cmd += `"${toolPath}"`;
+        for (const a of args) {
+          cmd += ` ${a}`;
         }
-        return s;
-      } catch (err) {
-        this._debug(`error processing line. Failed with error ${err}`);
-        return "";
-      }
-    }
-    _getSpawnFileName() {
-      if (IS_WINDOWS) {
-        if (this._isCmdFile()) {
-          return process.env["COMSPEC"] || "cmd.exe";
+      } else {
+        cmd += this._windowsQuoteCmdArg(toolPath);
+        for (const a of args) {
+          cmd += ` ${this._windowsQuoteCmdArg(a)}`;
         }
       }
-      return this.toolPath;
+    } else {
+      cmd += toolPath;
+      for (const a of args) {
+        cmd += ` ${a}`;
+      }
     }
-    _getSpawnArgs(options) {
-      if (IS_WINDOWS) {
-        if (this._isCmdFile()) {
-          let argline = `/D /S /C "${this._windowsQuoteCmdArg(this.toolPath)}`;
-          for (const a of this.args) {
-            argline += " ";
-            argline += options.windowsVerbatimArguments ? a : this._windowsQuoteCmdArg(a);
-          }
-          argline += '"';
-          return [argline];
-        }
+    return cmd;
+  }
+  _processLineBuffer(data, strBuffer, onLine) {
+    try {
+      let s = strBuffer + data.toString();
+      let n = s.indexOf(os.EOL);
+      while (n > -1) {
+        const line = s.substring(0, n);
+        onLine(line);
+        s = s.substring(n + os.EOL.length);
+        n = s.indexOf(os.EOL);
       }
-      return this.args;
-    }
-    _endsWith(str, end) {
-      return str.endsWith(end);
-    }
-    _isCmdFile() {
-      const upperToolPath = this.toolPath.toUpperCase();
-      return this._endsWith(upperToolPath, ".CMD") || this._endsWith(upperToolPath, ".BAT");
-    }
-    _windowsQuoteCmdArg(arg) {
-      if (!this._isCmdFile()) {
-        return this._uvQuoteCmdArg(arg);
-      }
-      if (!arg) {
-        return '""';
-      }
-      const cmdSpecialChars = [
-        " ",
-        "	",
-        "&",
-        "(",
-        ")",
-        "[",
-        "]",
-        "{",
-        "}",
-        "^",
-        "=",
-        ";",
-        "!",
-        "'",
-        "+",
-        ",",
-        "`",
-        "~",
-        "|",
-        "<",
-        ">",
-        '"'
-      ];
-      let needsQuotes = false;
-      for (const char of arg) {
-        if (cmdSpecialChars.some((x) => x === char)) {
-          needsQuotes = true;
-          break;
-        }
-      }
-      if (!needsQuotes) {
-        return arg;
-      }
-      let reverse = '"';
-      let quoteHit = true;
-      for (let i = arg.length; i > 0; i--) {
-        reverse += arg[i - 1];
-        if (quoteHit && arg[i - 1] === "\\") {
-          reverse += "\\";
-        } else if (arg[i - 1] === '"') {
-          quoteHit = true;
-          reverse += '"';
-        } else {
-          quoteHit = false;
-        }
-      }
-      reverse += '"';
-      return reverse.split("").reverse().join("");
-    }
-    _uvQuoteCmdArg(arg) {
-      if (!arg) {
-        return '""';
-      }
-      if (!arg.includes(" ") && !arg.includes("	") && !arg.includes('"')) {
-        return arg;
-      }
-      if (!arg.includes('"') && !arg.includes("\\")) {
-        return `"${arg}"`;
-      }
-      let reverse = '"';
-      let quoteHit = true;
-      for (let i = arg.length; i > 0; i--) {
-        reverse += arg[i - 1];
-        if (quoteHit && arg[i - 1] === "\\") {
-          reverse += "\\";
-        } else if (arg[i - 1] === '"') {
-          quoteHit = true;
-          reverse += "\\";
-        } else {
-          quoteHit = false;
-        }
-      }
-      reverse += '"';
-      return reverse.split("").reverse().join("");
-    }
-    _cloneExecOptions(options) {
-      options = options || {};
-      const result = {
-        cwd: options.cwd || process.cwd(),
-        env: options.env || process.env,
-        silent: options.silent || false,
-        windowsVerbatimArguments: options.windowsVerbatimArguments || false,
-        failOnStdErr: options.failOnStdErr || false,
-        ignoreReturnCode: options.ignoreReturnCode || false,
-        delay: options.delay || 1e4
-      };
-      result.outStream = options.outStream || process.stdout;
-      result.errStream = options.errStream || process.stderr;
-      return result;
-    }
-    _getSpawnOptions(options, toolPath) {
-      options = options || {};
-      const result = {};
-      result.cwd = options.cwd;
-      result.env = options.env;
-      result["windowsVerbatimArguments"] = options.windowsVerbatimArguments || this._isCmdFile();
-      if (options.windowsVerbatimArguments) {
-        result.argv0 = `"${toolPath}"`;
-      }
-      return result;
-    }
-    /**
-     * Exec a tool.
-     * Output will be streamed to the live console.
-     * Returns promise with return code
-     *
-     * @param     tool     path to tool to exec
-     * @param     options  optional exec options.  See ExecOptions
-     * @returns   number
-     */
-    exec() {
-      return __awaiter2(this, void 0, void 0, function* () {
-        if (!ioUtil2.isRooted(this.toolPath) && (this.toolPath.includes("/") || IS_WINDOWS && this.toolPath.includes("\\"))) {
-          this.toolPath = path.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
-        }
-        this.toolPath = yield io2.which(this.toolPath, true);
-        return new Promise((resolve, reject) => __awaiter2(this, void 0, void 0, function* () {
-          this._debug(`exec tool: ${this.toolPath}`);
-          this._debug("arguments:");
-          for (const arg of this.args) {
-            this._debug(`   ${arg}`);
-          }
-          const optionsNonNull = this._cloneExecOptions(this.options);
-          if (!optionsNonNull.silent && optionsNonNull.outStream) {
-            optionsNonNull.outStream.write(this._getCommandString(optionsNonNull) + os2.EOL);
-          }
-          const state = new ExecState(optionsNonNull, this.toolPath);
-          state.on("debug", (message) => {
-            this._debug(message);
-          });
-          if (this.options.cwd && !(yield ioUtil2.exists(this.options.cwd))) {
-            return reject(new Error(`The cwd: ${this.options.cwd} does not exist!`));
-          }
-          const fileName = this._getSpawnFileName();
-          const cp = child.spawn(fileName, this._getSpawnArgs(optionsNonNull), this._getSpawnOptions(this.options, fileName));
-          let stdbuffer = "";
-          if (cp.stdout) {
-            cp.stdout.on("data", (data) => {
-              if (this.options.listeners && this.options.listeners.stdout) {
-                this.options.listeners.stdout(data);
-              }
-              if (!optionsNonNull.silent && optionsNonNull.outStream) {
-                optionsNonNull.outStream.write(data);
-              }
-              stdbuffer = this._processLineBuffer(data, stdbuffer, (line) => {
-                if (this.options.listeners && this.options.listeners.stdline) {
-                  this.options.listeners.stdline(line);
-                }
-              });
-            });
-          }
-          let errbuffer = "";
-          if (cp.stderr) {
-            cp.stderr.on("data", (data) => {
-              state.processStderr = true;
-              if (this.options.listeners && this.options.listeners.stderr) {
-                this.options.listeners.stderr(data);
-              }
-              if (!optionsNonNull.silent && optionsNonNull.errStream && optionsNonNull.outStream) {
-                const s = optionsNonNull.failOnStdErr ? optionsNonNull.errStream : optionsNonNull.outStream;
-                s.write(data);
-              }
-              errbuffer = this._processLineBuffer(data, errbuffer, (line) => {
-                if (this.options.listeners && this.options.listeners.errline) {
-                  this.options.listeners.errline(line);
-                }
-              });
-            });
-          }
-          cp.on("error", (err) => {
-            state.processError = err.message;
-            state.processExited = true;
-            state.processClosed = true;
-            state.CheckComplete();
-          });
-          cp.on("exit", (code) => {
-            state.processExitCode = code;
-            state.processExited = true;
-            this._debug(`Exit code ${code} received from tool '${this.toolPath}'`);
-            state.CheckComplete();
-          });
-          cp.on("close", (code) => {
-            state.processExitCode = code;
-            state.processExited = true;
-            state.processClosed = true;
-            this._debug(`STDIO streams have closed for tool '${this.toolPath}'`);
-            state.CheckComplete();
-          });
-          state.on("done", (error, exitCode) => {
-            if (stdbuffer.length > 0) {
-              this.emit("stdline", stdbuffer);
-            }
-            if (errbuffer.length > 0) {
-              this.emit("errline", errbuffer);
-            }
-            cp.removeAllListeners();
-            if (error) {
-              reject(error);
-            } else {
-              resolve(exitCode);
-            }
-          });
-          if (this.options.input) {
-            if (!cp.stdin) {
-              throw new Error("child process missing stdin");
-            }
-            cp.stdin.end(this.options.input);
-          }
-        }));
-      });
+      return s;
+    } catch (err) {
+      this._debug(`error processing line. Failed with error ${err}`);
+      return "";
     }
   }
-  toolrunner.ToolRunner = ToolRunner;
-  function argStringToArray(argString) {
-    const args = [];
-    let inQuotes = false;
-    let escaped = false;
-    let arg = "";
-    function append(c) {
-      if (escaped && c !== '"') {
-        arg += "\\";
+  _getSpawnFileName() {
+    if (IS_WINDOWS) {
+      if (this._isCmdFile()) {
+        return process.env["COMSPEC"] || "cmd.exe";
       }
-      arg += c;
-      escaped = false;
     }
-    for (let i = 0; i < argString.length; i++) {
-      const c = argString.charAt(i);
-      if (c === '"') {
-        if (!escaped) {
-          inQuotes = !inQuotes;
-        } else {
-          append(c);
-        }
-        continue;
-      }
-      if (c === "\\" && escaped) {
-        append(c);
-        continue;
-      }
-      if (c === "\\" && inQuotes) {
-        escaped = true;
-        continue;
-      }
-      if (c === " " && !inQuotes) {
-        if (arg.length > 0) {
-          args.push(arg);
-          arg = "";
-        }
-        continue;
-      }
-      append(c);
-    }
-    if (arg.length > 0) {
-      args.push(arg.trim());
-    }
-    return args;
+    return this.toolPath;
   }
-  toolrunner.argStringToArray = argStringToArray;
-  class ExecState extends events2.EventEmitter {
-    constructor(options, toolPath) {
-      super();
-      this.processClosed = false;
-      this.processError = "";
-      this.processExitCode = 0;
-      this.processExited = false;
-      this.processStderr = false;
-      this.delay = 1e4;
-      this.done = false;
-      this.timeout = null;
-      if (!toolPath) {
-        throw new Error("toolPath must not be empty");
-      }
-      this.options = options;
-      this.toolPath = toolPath;
-      if (options.delay) {
-        this.delay = options.delay;
-      }
-    }
-    CheckComplete() {
-      if (this.done) {
-        return;
-      }
-      if (this.processClosed) {
-        this._setResult();
-      } else if (this.processExited) {
-        this.timeout = timers_1.setTimeout(ExecState.HandleTimeout, this.delay, this);
-      }
-    }
-    _debug(message) {
-      this.emit("debug", message);
-    }
-    _setResult() {
-      let error;
-      if (this.processExited) {
-        if (this.processError) {
-          error = new Error(`There was an error when attempting to execute the process '${this.toolPath}'. This may indicate the process failed to start. Error: ${this.processError}`);
-        } else if (this.processExitCode !== 0 && !this.options.ignoreReturnCode) {
-          error = new Error(`The process '${this.toolPath}' failed with exit code ${this.processExitCode}`);
-        } else if (this.processStderr && this.options.failOnStdErr) {
-          error = new Error(`The process '${this.toolPath}' failed because one or more lines were written to the STDERR stream`);
+  _getSpawnArgs(options) {
+    if (IS_WINDOWS) {
+      if (this._isCmdFile()) {
+        let argline = `/D /S /C "${this._windowsQuoteCmdArg(this.toolPath)}`;
+        for (const a of this.args) {
+          argline += " ";
+          argline += options.windowsVerbatimArguments ? a : this._windowsQuoteCmdArg(a);
         }
+        argline += '"';
+        return [argline];
       }
-      if (this.timeout) {
-        clearTimeout(this.timeout);
-        this.timeout = null;
-      }
-      this.done = true;
-      this.emit("done", error, this.processExitCode);
     }
-    static HandleTimeout(state) {
-      if (state.done) {
-        return;
-      }
-      if (!state.processClosed && state.processExited) {
-        const message = `The STDIO streams did not close within ${state.delay / 1e3} seconds of the exit event from process '${state.toolPath}'. This may indicate a child process inherited the STDIO streams and has not yet exited.`;
-        state._debug(message);
-      }
-      state._setResult();
-    }
+    return this.args;
   }
-  return toolrunner;
-}
-var hasRequiredExec;
-function requireExec() {
-  if (hasRequiredExec) return exec;
-  hasRequiredExec = 1;
-  var __createBinding2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
-    if (k2 === void 0) k2 = k;
-    Object.defineProperty(o, k2, { enumerable: true, get: function() {
-      return m[k];
-    } });
-  } : function(o, m, k, k2) {
-    if (k2 === void 0) k2 = k;
-    o[k2] = m[k];
-  });
-  var __setModuleDefault2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-  } : function(o, v) {
-    o["default"] = v;
-  });
-  var __importStar2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
-    if (mod && mod.__esModule) return mod;
-    var result = {};
-    if (mod != null) {
-      for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding2(result, mod, k);
+  _endsWith(str, end) {
+    return str.endsWith(end);
+  }
+  _isCmdFile() {
+    const upperToolPath = this.toolPath.toUpperCase();
+    return this._endsWith(upperToolPath, ".CMD") || this._endsWith(upperToolPath, ".BAT");
+  }
+  _windowsQuoteCmdArg(arg) {
+    if (!this._isCmdFile()) {
+      return this._uvQuoteCmdArg(arg);
     }
-    __setModuleDefault2(result, mod);
+    if (!arg) {
+      return '""';
+    }
+    const cmdSpecialChars = [
+      " ",
+      "	",
+      "&",
+      "(",
+      ")",
+      "[",
+      "]",
+      "{",
+      "}",
+      "^",
+      "=",
+      ";",
+      "!",
+      "'",
+      "+",
+      ",",
+      "`",
+      "~",
+      "|",
+      "<",
+      ">",
+      '"'
+    ];
+    let needsQuotes = false;
+    for (const char of arg) {
+      if (cmdSpecialChars.some((x) => x === char)) {
+        needsQuotes = true;
+        break;
+      }
+    }
+    if (!needsQuotes) {
+      return arg;
+    }
+    let reverse = '"';
+    let quoteHit = true;
+    for (let i = arg.length; i > 0; i--) {
+      reverse += arg[i - 1];
+      if (quoteHit && arg[i - 1] === "\\") {
+        reverse += "\\";
+      } else if (arg[i - 1] === '"') {
+        quoteHit = true;
+        reverse += '"';
+      } else {
+        quoteHit = false;
+      }
+    }
+    reverse += '"';
+    return reverse.split("").reverse().join("");
+  }
+  _uvQuoteCmdArg(arg) {
+    if (!arg) {
+      return '""';
+    }
+    if (!arg.includes(" ") && !arg.includes("	") && !arg.includes('"')) {
+      return arg;
+    }
+    if (!arg.includes('"') && !arg.includes("\\")) {
+      return `"${arg}"`;
+    }
+    let reverse = '"';
+    let quoteHit = true;
+    for (let i = arg.length; i > 0; i--) {
+      reverse += arg[i - 1];
+      if (quoteHit && arg[i - 1] === "\\") {
+        reverse += "\\";
+      } else if (arg[i - 1] === '"') {
+        quoteHit = true;
+        reverse += "\\";
+      } else {
+        quoteHit = false;
+      }
+    }
+    reverse += '"';
+    return reverse.split("").reverse().join("");
+  }
+  _cloneExecOptions(options) {
+    options = options || {};
+    const result = {
+      cwd: options.cwd || process.cwd(),
+      env: options.env || process.env,
+      silent: options.silent || false,
+      windowsVerbatimArguments: options.windowsVerbatimArguments || false,
+      failOnStdErr: options.failOnStdErr || false,
+      ignoreReturnCode: options.ignoreReturnCode || false,
+      delay: options.delay || 1e4
+    };
+    result.outStream = options.outStream || process.stdout;
+    result.errStream = options.errStream || process.stderr;
     return result;
-  };
-  var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
-    function adopt(value) {
-      return value instanceof P ? value : new P(function(resolve) {
-        resolve(value);
-      });
+  }
+  _getSpawnOptions(options, toolPath) {
+    options = options || {};
+    const result = {};
+    result.cwd = options.cwd;
+    result.env = options.env;
+    result["windowsVerbatimArguments"] = options.windowsVerbatimArguments || this._isCmdFile();
+    if (options.windowsVerbatimArguments) {
+      result.argv0 = `"${toolPath}"`;
     }
-    return new (P || (P = Promise))(function(resolve, reject) {
-      function fulfilled(value) {
-        try {
-          step(generator.next(value));
-        } catch (e) {
-          reject(e);
+    return result;
+  }
+  /**
+   * Exec a tool.
+   * Output will be streamed to the live console.
+   * Returns promise with return code
+   *
+   * @param     tool     path to tool to exec
+   * @param     options  optional exec options.  See ExecOptions
+   * @returns   number
+   */
+  exec() {
+    return __awaiter$2(this, void 0, void 0, function* () {
+      if (!ioUtil.isRooted(this.toolPath) && (this.toolPath.includes("/") || IS_WINDOWS && this.toolPath.includes("\\"))) {
+        this.toolPath = path.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
+      }
+      this.toolPath = yield io.which(this.toolPath, true);
+      return new Promise((resolve2, reject) => __awaiter$2(this, void 0, void 0, function* () {
+        this._debug(`exec tool: ${this.toolPath}`);
+        this._debug("arguments:");
+        for (const arg of this.args) {
+          this._debug(`   ${arg}`);
         }
-      }
-      function rejected(value) {
-        try {
-          step(generator["throw"](value));
-        } catch (e) {
-          reject(e);
+        const optionsNonNull = this._cloneExecOptions(this.options);
+        if (!optionsNonNull.silent && optionsNonNull.outStream) {
+          optionsNonNull.outStream.write(this._getCommandString(optionsNonNull) + os.EOL);
         }
-      }
-      function step(result) {
-        result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
-      }
-      step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-  };
-  Object.defineProperty(exec, "__esModule", { value: true });
-  exec.getExecOutput = exec.exec = void 0;
-  const string_decoder_1 = require$$6;
-  const tr = __importStar2(requireToolrunner());
-  function exec$1(commandLine, args, options) {
-    return __awaiter2(this, void 0, void 0, function* () {
-      const commandArgs = tr.argStringToArray(commandLine);
-      if (commandArgs.length === 0) {
-        throw new Error(`Parameter 'commandLine' cannot be null or empty.`);
-      }
-      const toolPath = commandArgs[0];
-      args = commandArgs.slice(1).concat(args || []);
-      const runner = new tr.ToolRunner(toolPath, args, options);
-      return runner.exec();
+        const state = new ExecState(optionsNonNull, this.toolPath);
+        state.on("debug", (message) => {
+          this._debug(message);
+        });
+        if (this.options.cwd && !(yield ioUtil.exists(this.options.cwd))) {
+          return reject(new Error(`The cwd: ${this.options.cwd} does not exist!`));
+        }
+        const fileName = this._getSpawnFileName();
+        const cp2 = child.spawn(fileName, this._getSpawnArgs(optionsNonNull), this._getSpawnOptions(this.options, fileName));
+        let stdbuffer = "";
+        if (cp2.stdout) {
+          cp2.stdout.on("data", (data) => {
+            if (this.options.listeners && this.options.listeners.stdout) {
+              this.options.listeners.stdout(data);
+            }
+            if (!optionsNonNull.silent && optionsNonNull.outStream) {
+              optionsNonNull.outStream.write(data);
+            }
+            stdbuffer = this._processLineBuffer(data, stdbuffer, (line) => {
+              if (this.options.listeners && this.options.listeners.stdline) {
+                this.options.listeners.stdline(line);
+              }
+            });
+          });
+        }
+        let errbuffer = "";
+        if (cp2.stderr) {
+          cp2.stderr.on("data", (data) => {
+            state.processStderr = true;
+            if (this.options.listeners && this.options.listeners.stderr) {
+              this.options.listeners.stderr(data);
+            }
+            if (!optionsNonNull.silent && optionsNonNull.errStream && optionsNonNull.outStream) {
+              const s = optionsNonNull.failOnStdErr ? optionsNonNull.errStream : optionsNonNull.outStream;
+              s.write(data);
+            }
+            errbuffer = this._processLineBuffer(data, errbuffer, (line) => {
+              if (this.options.listeners && this.options.listeners.errline) {
+                this.options.listeners.errline(line);
+              }
+            });
+          });
+        }
+        cp2.on("error", (err) => {
+          state.processError = err.message;
+          state.processExited = true;
+          state.processClosed = true;
+          state.CheckComplete();
+        });
+        cp2.on("exit", (code) => {
+          state.processExitCode = code;
+          state.processExited = true;
+          this._debug(`Exit code ${code} received from tool '${this.toolPath}'`);
+          state.CheckComplete();
+        });
+        cp2.on("close", (code) => {
+          state.processExitCode = code;
+          state.processExited = true;
+          state.processClosed = true;
+          this._debug(`STDIO streams have closed for tool '${this.toolPath}'`);
+          state.CheckComplete();
+        });
+        state.on("done", (error, exitCode) => {
+          if (stdbuffer.length > 0) {
+            this.emit("stdline", stdbuffer);
+          }
+          if (errbuffer.length > 0) {
+            this.emit("errline", errbuffer);
+          }
+          cp2.removeAllListeners();
+          if (error) {
+            reject(error);
+          } else {
+            resolve2(exitCode);
+          }
+        });
+        if (this.options.input) {
+          if (!cp2.stdin) {
+            throw new Error("child process missing stdin");
+          }
+          cp2.stdin.end(this.options.input);
+        }
+      }));
     });
   }
-  exec.exec = exec$1;
-  function getExecOutput(commandLine, args, options) {
-    var _a, _b;
-    return __awaiter2(this, void 0, void 0, function* () {
-      let stdout = "";
-      let stderr = "";
-      const stdoutDecoder = new string_decoder_1.StringDecoder("utf8");
-      const stderrDecoder = new string_decoder_1.StringDecoder("utf8");
-      const originalStdoutListener = (_a = options === null || options === void 0 ? void 0 : options.listeners) === null || _a === void 0 ? void 0 : _a.stdout;
-      const originalStdErrListener = (_b = options === null || options === void 0 ? void 0 : options.listeners) === null || _b === void 0 ? void 0 : _b.stderr;
-      const stdErrListener = (data) => {
-        stderr += stderrDecoder.write(data);
-        if (originalStdErrListener) {
-          originalStdErrListener(data);
-        }
-      };
-      const stdOutListener = (data) => {
-        stdout += stdoutDecoder.write(data);
-        if (originalStdoutListener) {
-          originalStdoutListener(data);
-        }
-      };
-      const listeners = Object.assign(Object.assign({}, options === null || options === void 0 ? void 0 : options.listeners), { stdout: stdOutListener, stderr: stdErrListener });
-      const exitCode = yield exec$1(commandLine, args, Object.assign(Object.assign({}, options), { listeners }));
-      stdout += stdoutDecoder.end();
-      stderr += stderrDecoder.end();
-      return {
-        exitCode,
-        stdout,
-        stderr
-      };
-    });
-  }
-  exec.getExecOutput = getExecOutput;
-  return exec;
 }
+toolrunner.ToolRunner = ToolRunner;
+function argStringToArray(argString) {
+  const args = [];
+  let inQuotes = false;
+  let escaped = false;
+  let arg = "";
+  function append(c) {
+    if (escaped && c !== '"') {
+      arg += "\\";
+    }
+    arg += c;
+    escaped = false;
+  }
+  for (let i = 0; i < argString.length; i++) {
+    const c = argString.charAt(i);
+    if (c === '"') {
+      if (!escaped) {
+        inQuotes = !inQuotes;
+      } else {
+        append(c);
+      }
+      continue;
+    }
+    if (c === "\\" && escaped) {
+      append(c);
+      continue;
+    }
+    if (c === "\\" && inQuotes) {
+      escaped = true;
+      continue;
+    }
+    if (c === " " && !inQuotes) {
+      if (arg.length > 0) {
+        args.push(arg);
+        arg = "";
+      }
+      continue;
+    }
+    append(c);
+  }
+  if (arg.length > 0) {
+    args.push(arg.trim());
+  }
+  return args;
+}
+toolrunner.argStringToArray = argStringToArray;
+class ExecState extends events.EventEmitter {
+  constructor(options, toolPath) {
+    super();
+    this.processClosed = false;
+    this.processError = "";
+    this.processExitCode = 0;
+    this.processExited = false;
+    this.processStderr = false;
+    this.delay = 1e4;
+    this.done = false;
+    this.timeout = null;
+    if (!toolPath) {
+      throw new Error("toolPath must not be empty");
+    }
+    this.options = options;
+    this.toolPath = toolPath;
+    if (options.delay) {
+      this.delay = options.delay;
+    }
+  }
+  CheckComplete() {
+    if (this.done) {
+      return;
+    }
+    if (this.processClosed) {
+      this._setResult();
+    } else if (this.processExited) {
+      this.timeout = timers_1.setTimeout(ExecState.HandleTimeout, this.delay, this);
+    }
+  }
+  _debug(message) {
+    this.emit("debug", message);
+  }
+  _setResult() {
+    let error;
+    if (this.processExited) {
+      if (this.processError) {
+        error = new Error(`There was an error when attempting to execute the process '${this.toolPath}'. This may indicate the process failed to start. Error: ${this.processError}`);
+      } else if (this.processExitCode !== 0 && !this.options.ignoreReturnCode) {
+        error = new Error(`The process '${this.toolPath}' failed with exit code ${this.processExitCode}`);
+      } else if (this.processStderr && this.options.failOnStdErr) {
+        error = new Error(`The process '${this.toolPath}' failed because one or more lines were written to the STDERR stream`);
+      }
+    }
+    if (this.timeout) {
+      clearTimeout(this.timeout);
+      this.timeout = null;
+    }
+    this.done = true;
+    this.emit("done", error, this.processExitCode);
+  }
+  static HandleTimeout(state) {
+    if (state.done) {
+      return;
+    }
+    if (!state.processClosed && state.processExited) {
+      const message = `The STDIO streams did not close within ${state.delay / 1e3} seconds of the exit event from process '${state.toolPath}'. This may indicate a child process inherited the STDIO streams and has not yet exited.`;
+      state._debug(message);
+    }
+    state._setResult();
+  }
+}
+var __createBinding$2 = commonjsGlobal && commonjsGlobal.__createBinding || (Object.create ? function(o, m, k, k2) {
+  if (k2 === void 0) k2 = k;
+  Object.defineProperty(o, k2, { enumerable: true, get: function() {
+    return m[k];
+  } });
+} : function(o, m, k, k2) {
+  if (k2 === void 0) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault$2 = commonjsGlobal && commonjsGlobal.__setModuleDefault || (Object.create ? function(o, v) {
+  Object.defineProperty(o, "default", { enumerable: true, value: v });
+} : function(o, v) {
+  o["default"] = v;
+});
+var __importStar$2 = commonjsGlobal && commonjsGlobal.__importStar || function(mod) {
+  if (mod && mod.__esModule) return mod;
+  var result = {};
+  if (mod != null) {
+    for (var k in mod) if (k !== "default" && Object.hasOwnProperty.call(mod, k)) __createBinding$2(result, mod, k);
+  }
+  __setModuleDefault$2(result, mod);
+  return result;
+};
+var __awaiter$1 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
+  function adopt(value) {
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
+    });
+  }
+  return new (P || (P = Promise))(function(resolve2, reject) {
+    function fulfilled(value) {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function rejected(value) {
+      try {
+        step(generator["throw"](value));
+      } catch (e) {
+        reject(e);
+      }
+    }
+    function step(result) {
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
+    }
+    step((generator = generator.apply(thisArg, _arguments || [])).next());
+  });
+};
+Object.defineProperty(exec$1, "__esModule", { value: true });
+exec$1.getExecOutput = exec_2 = exec$1.exec = void 0;
+const string_decoder_1 = require$$6;
+const tr = __importStar$2(toolrunner);
+function exec(commandLine, args, options) {
+  return __awaiter$1(this, void 0, void 0, function* () {
+    const commandArgs = tr.argStringToArray(commandLine);
+    if (commandArgs.length === 0) {
+      throw new Error(`Parameter 'commandLine' cannot be null or empty.`);
+    }
+    const toolPath = commandArgs[0];
+    args = commandArgs.slice(1).concat(args || []);
+    const runner = new tr.ToolRunner(toolPath, args, options);
+    return runner.exec();
+  });
+}
+var exec_2 = exec$1.exec = exec;
+function getExecOutput(commandLine, args, options) {
+  var _a, _b;
+  return __awaiter$1(this, void 0, void 0, function* () {
+    let stdout = "";
+    let stderr = "";
+    const stdoutDecoder = new string_decoder_1.StringDecoder("utf8");
+    const stderrDecoder = new string_decoder_1.StringDecoder("utf8");
+    const originalStdoutListener = (_a = options === null || options === void 0 ? void 0 : options.listeners) === null || _a === void 0 ? void 0 : _a.stdout;
+    const originalStdErrListener = (_b = options === null || options === void 0 ? void 0 : options.listeners) === null || _b === void 0 ? void 0 : _b.stderr;
+    const stdErrListener = (data) => {
+      stderr += stderrDecoder.write(data);
+      if (originalStdErrListener) {
+        originalStdErrListener(data);
+      }
+    };
+    const stdOutListener = (data) => {
+      stdout += stdoutDecoder.write(data);
+      if (originalStdoutListener) {
+        originalStdoutListener(data);
+      }
+    };
+    const listeners = Object.assign(Object.assign({}, options === null || options === void 0 ? void 0 : options.listeners), { stdout: stdOutListener, stderr: stdErrListener });
+    const exitCode = yield exec(commandLine, args, Object.assign(Object.assign({}, options), { listeners }));
+    stdout += stdoutDecoder.end();
+    stderr += stderrDecoder.end();
+    return {
+      exitCode,
+      stdout,
+      stderr
+    };
+  });
+}
+exec$1.getExecOutput = getExecOutput;
 var hasRequiredPlatform;
 function requirePlatform() {
   if (hasRequiredPlatform) return platform;
@@ -19145,11 +19121,11 @@ function requirePlatform() {
     };
     var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve) {
-          resolve(value);
+        return value instanceof P ? value : new P(function(resolve2) {
+          resolve2(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve, reject) {
+      return new (P || (P = Promise))(function(resolve2, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19165,7 +19141,7 @@ function requirePlatform() {
           }
         }
         function step(result) {
-          result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19176,7 +19152,7 @@ function requirePlatform() {
     Object.defineProperty(exports$1, "__esModule", { value: true });
     exports$1.getDetails = exports$1.isLinux = exports$1.isMacOS = exports$1.isWindows = exports$1.arch = exports$1.platform = void 0;
     const os_12 = __importDefault(require$$0);
-    const exec2 = __importStar2(requireExec());
+    const exec2 = __importStar2(exec$1);
     const getWindowsInfo = () => __awaiter2(void 0, void 0, void 0, function* () {
       const { stdout: version } = yield exec2.getExecOutput('powershell -command "(Get-CimInstance -ClassName Win32_OperatingSystem).Version"', void 0, {
         silent: true
@@ -19265,11 +19241,11 @@ function requireCore() {
     };
     var __awaiter2 = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve) {
-          resolve(value);
+        return value instanceof P ? value : new P(function(resolve2) {
+          resolve2(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve, reject) {
+      return new (P || (P = Promise))(function(resolve2, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -19285,7 +19261,7 @@ function requireCore() {
           }
         }
         function step(result) {
-          result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -19296,7 +19272,7 @@ function requireCore() {
     const file_command_1 = fileCommand;
     const utils_12 = utils$3;
     const os2 = __importStar2(require$$0);
-    const path = __importStar2(require$$1$5);
+    const path2 = __importStar2(require$$1$5);
     const oidc_utils_1 = requireOidcUtils();
     var ExitCode;
     (function(ExitCode2) {
@@ -19324,7 +19300,7 @@ function requireCore() {
       } else {
         (0, command_1.issueCommand)("add-path", {}, inputPath);
       }
-      process.env["PATH"] = `${inputPath}${path.delimiter}${process.env["PATH"]}`;
+      process.env["PATH"] = `${inputPath}${path2.delimiter}${process.env["PATH"]}`;
     }
     exports$1.addPath = addPath;
     function getInput(name, options) {
@@ -19479,8 +19455,8 @@ let Context$1 = class Context {
       if ((0, fs_1.existsSync)(process.env.GITHUB_EVENT_PATH)) {
         this.payload = JSON.parse((0, fs_1.readFileSync)(process.env.GITHUB_EVENT_PATH, { encoding: "utf8" }));
       } else {
-        const path = process.env.GITHUB_EVENT_PATH;
-        process.stdout.write(`GITHUB_EVENT_PATH ${path} does not exist${os_1.EOL}`);
+        const path2 = process.env.GITHUB_EVENT_PATH;
+        process.stdout.write(`GITHUB_EVENT_PATH ${path2} does not exist${os_1.EOL}`);
       }
     }
     this.eventName = process.env.GITHUB_EVENT_NAME;
@@ -19547,11 +19523,11 @@ var __importStar$1 = commonjsGlobal && commonjsGlobal.__importStar || function(m
 };
 var __awaiter = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve) {
-      resolve(value);
+    return value instanceof P ? value : new P(function(resolve2) {
+      resolve2(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve, reject) {
+  return new (P || (P = Promise))(function(resolve2, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -19567,7 +19543,7 @@ var __awaiter = commonjsGlobal && commonjsGlobal.__awaiter || function(thisArg, 
       }
     }
     function step(result) {
-      result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve2(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -23214,7 +23190,6 @@ function getOctokit(token, options, ...additionalPlugins) {
   return new GitHubWithPlugins((0, utils_1.getOctokitOptions)(token, options));
 }
 getOctokit_1 = github.getOctokit = getOctokit;
-var execExports = requireExec();
 var composer$1 = {};
 var directives$2 = {};
 var identity$x = {};
@@ -23285,17 +23260,17 @@ function visit$5(node, visitor) {
 visit$5.BREAK = BREAK$1;
 visit$5.SKIP = SKIP$1;
 visit$5.REMOVE = REMOVE$1;
-function visit_(key, node, visitor, path) {
-  const ctrl = callVisitor(key, node, visitor, path);
+function visit_(key, node, visitor, path2) {
+  const ctrl = callVisitor(key, node, visitor, path2);
   if (identity$w.isNode(ctrl) || identity$w.isPair(ctrl)) {
-    replaceNode(key, path, ctrl);
-    return visit_(key, ctrl, visitor, path);
+    replaceNode(key, path2, ctrl);
+    return visit_(key, ctrl, visitor, path2);
   }
   if (typeof ctrl !== "symbol") {
     if (identity$w.isCollection(node)) {
-      path = Object.freeze(path.concat(node));
+      path2 = Object.freeze(path2.concat(node));
       for (let i = 0; i < node.items.length; ++i) {
-        const ci = visit_(i, node.items[i], visitor, path);
+        const ci = visit_(i, node.items[i], visitor, path2);
         if (typeof ci === "number")
           i = ci - 1;
         else if (ci === BREAK$1)
@@ -23306,13 +23281,13 @@ function visit_(key, node, visitor, path) {
         }
       }
     } else if (identity$w.isPair(node)) {
-      path = Object.freeze(path.concat(node));
-      const ck = visit_("key", node.key, visitor, path);
+      path2 = Object.freeze(path2.concat(node));
+      const ck = visit_("key", node.key, visitor, path2);
       if (ck === BREAK$1)
         return BREAK$1;
       else if (ck === REMOVE$1)
         node.key = null;
-      const cv = visit_("value", node.value, visitor, path);
+      const cv = visit_("value", node.value, visitor, path2);
       if (cv === BREAK$1)
         return BREAK$1;
       else if (cv === REMOVE$1)
@@ -23333,17 +23308,17 @@ async function visitAsync(node, visitor) {
 visitAsync.BREAK = BREAK$1;
 visitAsync.SKIP = SKIP$1;
 visitAsync.REMOVE = REMOVE$1;
-async function visitAsync_(key, node, visitor, path) {
-  const ctrl = await callVisitor(key, node, visitor, path);
+async function visitAsync_(key, node, visitor, path2) {
+  const ctrl = await callVisitor(key, node, visitor, path2);
   if (identity$w.isNode(ctrl) || identity$w.isPair(ctrl)) {
-    replaceNode(key, path, ctrl);
-    return visitAsync_(key, ctrl, visitor, path);
+    replaceNode(key, path2, ctrl);
+    return visitAsync_(key, ctrl, visitor, path2);
   }
   if (typeof ctrl !== "symbol") {
     if (identity$w.isCollection(node)) {
-      path = Object.freeze(path.concat(node));
+      path2 = Object.freeze(path2.concat(node));
       for (let i = 0; i < node.items.length; ++i) {
-        const ci = await visitAsync_(i, node.items[i], visitor, path);
+        const ci = await visitAsync_(i, node.items[i], visitor, path2);
         if (typeof ci === "number")
           i = ci - 1;
         else if (ci === BREAK$1)
@@ -23354,13 +23329,13 @@ async function visitAsync_(key, node, visitor, path) {
         }
       }
     } else if (identity$w.isPair(node)) {
-      path = Object.freeze(path.concat(node));
-      const ck = await visitAsync_("key", node.key, visitor, path);
+      path2 = Object.freeze(path2.concat(node));
+      const ck = await visitAsync_("key", node.key, visitor, path2);
       if (ck === BREAK$1)
         return BREAK$1;
       else if (ck === REMOVE$1)
         node.key = null;
-      const cv = await visitAsync_("value", node.value, visitor, path);
+      const cv = await visitAsync_("value", node.value, visitor, path2);
       if (cv === BREAK$1)
         return BREAK$1;
       else if (cv === REMOVE$1)
@@ -23387,23 +23362,23 @@ function initVisitor(visitor) {
   }
   return visitor;
 }
-function callVisitor(key, node, visitor, path) {
+function callVisitor(key, node, visitor, path2) {
   if (typeof visitor === "function")
-    return visitor(key, node, path);
+    return visitor(key, node, path2);
   if (identity$w.isMap(node))
-    return visitor.Map?.(key, node, path);
+    return visitor.Map?.(key, node, path2);
   if (identity$w.isSeq(node))
-    return visitor.Seq?.(key, node, path);
+    return visitor.Seq?.(key, node, path2);
   if (identity$w.isPair(node))
-    return visitor.Pair?.(key, node, path);
+    return visitor.Pair?.(key, node, path2);
   if (identity$w.isScalar(node))
-    return visitor.Scalar?.(key, node, path);
+    return visitor.Scalar?.(key, node, path2);
   if (identity$w.isAlias(node))
-    return visitor.Alias?.(key, node, path);
+    return visitor.Alias?.(key, node, path2);
   return void 0;
 }
-function replaceNode(key, path, node) {
-  const parent = path[path.length - 1];
+function replaceNode(key, path2, node) {
+  const parent = path2[path2.length - 1];
   if (identity$w.isCollection(parent)) {
     parent.items[key] = node;
   } else if (identity$w.isPair(parent)) {
@@ -23961,10 +23936,10 @@ createNode$5.createNode = createNode$4;
 var createNode$3 = createNode$5;
 var identity$o = identity$x;
 var Node = Node$3;
-function collectionFromPath(schema2, path, value) {
+function collectionFromPath(schema2, path2, value) {
   let v = value;
-  for (let i = path.length - 1; i >= 0; --i) {
-    const k = path[i];
+  for (let i = path2.length - 1; i >= 0; --i) {
+    const k = path2[i];
     if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
       const a = [];
       a[k] = v;
@@ -23983,7 +23958,7 @@ function collectionFromPath(schema2, path, value) {
     sourceObjects: /* @__PURE__ */ new Map()
   });
 }
-const isEmptyPath = (path) => path == null || typeof path === "object" && !!path[Symbol.iterator]().next().done;
+const isEmptyPath = (path2) => path2 == null || typeof path2 === "object" && !!path2[Symbol.iterator]().next().done;
 let Collection$3 = class Collection extends Node.NodeBase {
   constructor(type, schema2) {
     super(type);
@@ -24013,11 +23988,11 @@ let Collection$3 = class Collection extends Node.NodeBase {
    * be a Pair instance or a `{ key, value }` object, which may not have a key
    * that already exists in the map.
    */
-  addIn(path, value) {
-    if (isEmptyPath(path))
+  addIn(path2, value) {
+    if (isEmptyPath(path2))
       this.add(value);
     else {
-      const [key, ...rest] = path;
+      const [key, ...rest] = path2;
       const node = this.get(key, true);
       if (identity$o.isCollection(node))
         node.addIn(rest, value);
@@ -24031,8 +24006,8 @@ let Collection$3 = class Collection extends Node.NodeBase {
    * Removes a value from the collection.
    * @returns `true` if the item was found and removed.
    */
-  deleteIn(path) {
-    const [key, ...rest] = path;
+  deleteIn(path2) {
+    const [key, ...rest] = path2;
     if (rest.length === 0)
       return this.delete(key);
     const node = this.get(key, true);
@@ -24046,8 +24021,8 @@ let Collection$3 = class Collection extends Node.NodeBase {
    * scalar values from their surrounding node; to disable set `keepScalar` to
    * `true` (collections are always returned intact).
    */
-  getIn(path, keepScalar) {
-    const [key, ...rest] = path;
+  getIn(path2, keepScalar) {
+    const [key, ...rest] = path2;
     const node = this.get(key, true);
     if (rest.length === 0)
       return !keepScalar && identity$o.isScalar(node) ? node.value : node;
@@ -24065,8 +24040,8 @@ let Collection$3 = class Collection extends Node.NodeBase {
   /**
    * Checks if the collection includes a value with the key `key`.
    */
-  hasIn(path) {
-    const [key, ...rest] = path;
+  hasIn(path2) {
+    const [key, ...rest] = path2;
     if (rest.length === 0)
       return this.has(key);
     const node = this.get(key, true);
@@ -24076,8 +24051,8 @@ let Collection$3 = class Collection extends Node.NodeBase {
    * Sets a value in this collection. For `!!set`, `value` needs to be a
    * boolean to add/remove the item from the set.
    */
-  setIn(path, value) {
-    const [key, ...rest] = path;
+  setIn(path2, value) {
+    const [key, ...rest] = path2;
     if (rest.length === 0) {
       this.set(key, value);
     } else {
@@ -26381,9 +26356,9 @@ let Document$3 = class Document {
       this.contents.add(value);
   }
   /** Adds a value to the document. */
-  addIn(path, value) {
+  addIn(path2, value) {
     if (assertCollection(this.contents))
-      this.contents.addIn(path, value);
+      this.contents.addIn(path2, value);
   }
   /**
    * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -26458,14 +26433,14 @@ let Document$3 = class Document {
    * Removes a value from the document.
    * @returns `true` if the item was found and removed.
    */
-  deleteIn(path) {
-    if (Collection2.isEmptyPath(path)) {
+  deleteIn(path2) {
+    if (Collection2.isEmptyPath(path2)) {
       if (this.contents == null)
         return false;
       this.contents = null;
       return true;
     }
-    return assertCollection(this.contents) ? this.contents.deleteIn(path) : false;
+    return assertCollection(this.contents) ? this.contents.deleteIn(path2) : false;
   }
   /**
    * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -26480,10 +26455,10 @@ let Document$3 = class Document {
    * scalar values from their surrounding node; to disable set `keepScalar` to
    * `true` (collections are always returned intact).
    */
-  getIn(path, keepScalar) {
-    if (Collection2.isEmptyPath(path))
+  getIn(path2, keepScalar) {
+    if (Collection2.isEmptyPath(path2))
       return !keepScalar && identity$8.isScalar(this.contents) ? this.contents.value : this.contents;
-    return identity$8.isCollection(this.contents) ? this.contents.getIn(path, keepScalar) : void 0;
+    return identity$8.isCollection(this.contents) ? this.contents.getIn(path2, keepScalar) : void 0;
   }
   /**
    * Checks if the document includes a value with the key `key`.
@@ -26494,10 +26469,10 @@ let Document$3 = class Document {
   /**
    * Checks if the document includes a value at `path`.
    */
-  hasIn(path) {
-    if (Collection2.isEmptyPath(path))
+  hasIn(path2) {
+    if (Collection2.isEmptyPath(path2))
       return this.contents !== void 0;
-    return identity$8.isCollection(this.contents) ? this.contents.hasIn(path) : false;
+    return identity$8.isCollection(this.contents) ? this.contents.hasIn(path2) : false;
   }
   /**
    * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -26514,13 +26489,13 @@ let Document$3 = class Document {
    * Sets a value in this document. For `!!set`, `value` needs to be a
    * boolean to add/remove the item from the set.
    */
-  setIn(path, value) {
-    if (Collection2.isEmptyPath(path)) {
+  setIn(path2, value) {
+    if (Collection2.isEmptyPath(path2)) {
       this.contents = value;
     } else if (this.contents == null) {
-      this.contents = Collection2.collectionFromPath(this.schema, Array.from(path), value);
+      this.contents = Collection2.collectionFromPath(this.schema, Array.from(path2), value);
     } else if (assertCollection(this.contents)) {
-      this.contents.setIn(path, value);
+      this.contents.setIn(path2, value);
     }
   }
   /**
@@ -28356,9 +28331,9 @@ function visit$1(cst2, visitor) {
 visit$1.BREAK = BREAK;
 visit$1.SKIP = SKIP;
 visit$1.REMOVE = REMOVE;
-visit$1.itemAtPath = (cst2, path) => {
+visit$1.itemAtPath = (cst2, path2) => {
   let item = cst2;
-  for (const [field, index] of path) {
+  for (const [field, index] of path2) {
     const tok = item?.[field];
     if (tok && "items" in tok) {
       item = tok.items[index];
@@ -28367,23 +28342,23 @@ visit$1.itemAtPath = (cst2, path) => {
   }
   return item;
 };
-visit$1.parentCollection = (cst2, path) => {
-  const parent = visit$1.itemAtPath(cst2, path.slice(0, -1));
-  const field = path[path.length - 1][0];
+visit$1.parentCollection = (cst2, path2) => {
+  const parent = visit$1.itemAtPath(cst2, path2.slice(0, -1));
+  const field = path2[path2.length - 1][0];
   const coll = parent?.[field];
   if (coll && "items" in coll)
     return coll;
   throw new Error("Parent collection not found");
 };
-function _visit(path, item, visitor) {
-  let ctrl = visitor(item, path);
+function _visit(path2, item, visitor) {
+  let ctrl = visitor(item, path2);
   if (typeof ctrl === "symbol")
     return ctrl;
   for (const field of ["key", "value"]) {
     const token = item[field];
     if (token && "items" in token) {
       for (let i = 0; i < token.items.length; ++i) {
-        const ci = _visit(Object.freeze(path.concat([[field, i]])), token.items[i], visitor);
+        const ci = _visit(Object.freeze(path2.concat([[field, i]])), token.items[i], visitor);
         if (typeof ci === "number")
           i = ci - 1;
         else if (ci === BREAK)
@@ -28394,10 +28369,10 @@ function _visit(path, item, visitor) {
         }
       }
       if (typeof ctrl === "function" && field === "key")
-        ctrl = ctrl(item, path);
+        ctrl = ctrl(item, path2);
     }
   }
-  return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
+  return typeof ctrl === "function" ? ctrl(item, path2) : ctrl;
 }
 cstVisit$1.visit = visit$1;
 var cstScalar = cstScalar$1;
@@ -30103,7 +30078,7 @@ function normalizeEntry(entry) {
   if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
     throw new Error(`Each merge driver must be a name or a mapping, got: ${JSON.stringify(entry)}`);
   }
-  const { name, files, script, ...rest } = entry;
+  const { name, files, script, "script-path": scriptPath, ...rest } = entry;
   const unknownKeys = Object.keys(rest);
   if (unknownKeys.length) {
     throw new Error(`Merge driver "${name}" has unknown keys: ${unknownKeys.join(", ")}`);
@@ -30112,18 +30087,28 @@ function normalizeEntry(entry) {
     throw new Error(`Merge driver name must be letters, numbers, "-" or "_", got: ${JSON.stringify(name)}`);
   }
   const builtIn = BUILT_IN_DRIVERS[name];
-  if (script == null && !builtIn) {
+  const custom = script != null || scriptPath != null;
+  if (!custom && !builtIn) {
     const known = Object.keys(BUILT_IN_DRIVERS).join(", ");
-    throw new Error(`Unknown built-in merge driver "${name}" (built-in drivers: ${known}). Give a script to add a custom driver.`);
+    throw new Error(`Unknown built-in merge driver "${name}" (built-in drivers: ${known}). Give a script or script-path to add a custom driver.`);
   }
-  if (script != null && builtIn) {
+  if (custom && builtIn) {
     throw new Error(`Merge driver "${name}" is built in; give a custom driver a different name.`);
+  }
+  if (script != null && scriptPath != null) {
+    throw new Error(`Merge driver "${name}" takes a script or a script-path, not both.`);
   }
   if (script != null && (typeof script !== "string" || !script.trim())) {
     throw new Error(`Merge driver "${name}" needs a script.`);
   }
+  if (scriptPath != null && (typeof scriptPath !== "string" || !scriptPath.trim())) {
+    throw new Error(`Merge driver "${name}" needs a script-path.`);
+  }
   const patterns = normalizeFiles(name, files ?? builtIn?.files);
-  return builtIn ? { name, files: patterns, description: builtIn.description, path: join(DRIVERS_DIR, name) } : { name, files: patterns, description: `${name} merge driver`, script };
+  if (builtIn) {
+    return { name, files: patterns, description: builtIn.description, path: join(DRIVERS_DIR, name) };
+  }
+  return script != null ? { name, files: patterns, description: `${name} merge driver`, script } : { name, files: patterns, description: `${name} merge driver`, scriptPath };
 }
 function normalizeFiles(name, files) {
   const patterns = typeof files === "string" ? [files] : files;
@@ -30137,24 +30122,32 @@ function normalizeFiles(name, files) {
   }
   return patterns;
 }
-async function writeDriverScripts(drivers, scriptDir) {
-  const custom = drivers.filter((driver) => driver.script);
+async function writeDriverScripts(drivers, scriptDir, repoDir) {
+  const custom = drivers.filter((driver) => driver.script != null || driver.scriptPath != null);
   if (custom.length) await mkdir(scriptDir, { recursive: true });
   return Promise.all(
     drivers.map(async (driver) => {
-      if (!driver.script) return driver;
-      const path = join(scriptDir, driver.name);
-      const script = driver.script.startsWith("#!") ? driver.script : `#!/usr/bin/env bash
-${driver.script}`;
-      await writeFile(path, script.endsWith("\n") ? script : `${script}
+      if (!custom.includes(driver)) return driver;
+      const source = driver.script ?? await readScriptFile(driver, repoDir);
+      const path2 = join(scriptDir, driver.name);
+      const script = source.startsWith("#!") ? source : `#!/usr/bin/env bash
+${source}`;
+      await writeFile(path2, script.endsWith("\n") ? script : `${script}
 `);
-      await chmod(path, 493);
-      return { ...driver, path };
+      await chmod(path2, 493);
+      return { ...driver, path: path2 };
     })
   );
 }
-function driverCommand(path) {
-  return `'${path.replaceAll("'", "'\\''")}' %O %A %B %L %P`;
+async function readScriptFile(driver, repoDir) {
+  try {
+    return await readFile(resolve(repoDir, driver.scriptPath), "utf8");
+  } catch (error) {
+    throw new Error(`Merge driver "${driver.name}" can't read its script-path ${driver.scriptPath}: ${error.message}`);
+  }
+}
+function driverCommand(path2) {
+  return `'${path2.replaceAll("'", "'\\''")}' %O %A %B %L %P`;
 }
 function attributeLines(drivers) {
   return drivers.flatMap((driver) => driver.files.map((pattern) => `${pattern} merge=${driver.name}`));
@@ -30177,8 +30170,8 @@ class StagingAutoMerge {
   async run() {
     await this.validateStagingLabel();
     await this.configureGitUser();
-    await this.configureMergeDrivers();
     await this.resetToPrimaryBranch();
+    await this.configureMergeDrivers();
     await this.mergeStagedPullRequests();
     await this.pushChanges();
     await this.cleanupClosedPullRequests();
@@ -30188,10 +30181,12 @@ class StagingAutoMerge {
     await this.exec('git config --global user.name "github-actions"');
   }
   // Registers the merge drivers in this checkout only: .git/info/attributes
-  // and local git config, so nothing is committed to staging.
+  // and local git config, so nothing is committed to staging. Runs after the
+  // reset so a script-path is read from the primary branch.
   async configureMergeDrivers() {
     if (!this.mergeDrivers.length) return;
-    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir);
+    const repoDir = (await this.execOutput("git", ["rev-parse", "--show-toplevel"])).trim();
+    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir, repoDir);
     for (const driver of drivers) {
       await this.exec("git", ["config", `merge.${driver.name}.name`, driver.description]);
       await this.exec("git", ["config", `merge.${driver.name}.driver`, driverCommand(driver.path)]);
@@ -30272,7 +30267,7 @@ class StagingAutoMerge {
     }
   }
   async exec(command2, args, options) {
-    return execExports.exec(command2, args, options);
+    return exec_2(command2, args, options);
   }
   async execOutput(command2, args) {
     let output = "";

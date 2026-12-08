@@ -25,8 +25,8 @@ export default class StagingAutoMerge {
   async run() {
     await this.validateStagingLabel()
     await this.configureGitUser()
-    await this.configureMergeDrivers()
     await this.resetToPrimaryBranch()
+    await this.configureMergeDrivers()
     await this.mergeStagedPullRequests()
     await this.pushChanges()
     await this.cleanupClosedPullRequests()
@@ -38,11 +38,13 @@ export default class StagingAutoMerge {
   }
 
   // Registers the merge drivers in this checkout only: .git/info/attributes
-  // and local git config, so nothing is committed to staging.
+  // and local git config, so nothing is committed to staging. Runs after the
+  // reset so a script-path is read from the primary branch.
   async configureMergeDrivers() {
     if (!this.mergeDrivers.length) return
 
-    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir)
+    const repoDir = (await this.execOutput('git', ['rev-parse', '--show-toplevel'])).trim()
+    const drivers = await writeDriverScripts(this.mergeDrivers, this.scriptDir, repoDir)
 
     for (const driver of drivers) {
       await this.exec('git', ['config', `merge.${driver.name}.name`, driver.description])

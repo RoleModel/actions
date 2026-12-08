@@ -1,8 +1,8 @@
 name: Maintain Staging
 
-# Rebuilds the staging branch from the primary branch plus every open pull request labeled "Staging". Call it on
-# pull_request events (labeled, unlabeled, closed, synchronize); it runs only when the event can change staging.
-# A pull request that won't merge loses the label and gets a comment listing the conflicts.
+# Reusable workflow to rebuild the staging branch with every open pull request labeled "Staging".
+# Call it on pull_request events (labeled, unlabeled, closed, synchronize); it runs only when the event can change staging.
+# See RoleModel/actions/staging-auto-merge/action.yml for details on the merging behavior.
 
 on:
   workflow_call:

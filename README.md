@@ -63,7 +63,7 @@ A custom driver is a mapping with:
 
 - `name`: letters, numbers, `-` and `_`; can't be a built-in driver's name
 - `files`: a [gitattributes pattern](https://git-scm.com/docs/gitattributes#_description) or a list of them
-- `script`: the driver itself, run with bash unless it starts with a `#!`. Git calls it with the base, ours, and theirs versions of the file, the conflict marker size, and the file's path. It writes the result to ours (`$2`) and exits non-zero to leave a conflict.
+- `script` or `script-path`: the driver itself, either inline or as a path to a script file in the repository. The action reads a `script-path` from the primary branch before merging anything, so a pull request that changes the script doesn't change how staging merges. Either one runs with bash unless it starts with a `#!`. Git calls it with the base, ours, and theirs versions of the file, the conflict marker size, and the file's path. It writes the result to ours (`$2`) and exits non-zero to leave a conflict.
 
 A built-in driver given as a mapping takes `files` to apply it to other files.
 
@@ -71,9 +71,12 @@ A built-in driver given as a mapping takes `files` to apply it to other files.
 merge-drivers: |
   - name: railsschema
     files: [db/schema.rb, db/animals_schema.rb]
+  - name: changelog
+    files: CHANGELOG.md
+    script: git merge-file --union "$2" "$1" "$3"
   - name: lockfile
     files: [Gemfile.lock, yarn.lock]
-    script: exec bin/merge-lockfile "$@" # a script committed in the app
+    script-path: bin/merge-lockfile
 ```
 
 The action registers drivers in `.git/info/attributes` and the checkout's git config, so nothing is committed to `staging`.
