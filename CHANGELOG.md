@@ -1,5 +1,11 @@
 # RoleModel/actions
 
+## [v3.17.0] Dec 8, 2026
+
+- Document the permissions staging-auto-merge needs #none (#47)
+- `changelog-entry`'s `pull-request-section` reads every pull request merged since the previous release, not just the last one. Each contributes its section, or its commit subject when it has none, oldest first. When no pull request has the section, the entry comes from the description, Unreleased notes or commit subjects as before.
+- `release.yml` takes a `pull-request-section` input and reads pull requests with the App's token, so callers need no new permissions.
+
 ## [v3.16.0] Dec 2, 2026
 
 - `rails-ci.yml` sets `PGHOST`, `PGUSER` and `PGPASSWORD` for the Postgres service, so a `database.yml` that leaves the host and credentials unset, like a stock `rails new` one, connects in CI without a CI-only block. `POSTGRES_USER` and `POSTGRES_PASSWORD` are still set.
@@ -144,6 +150,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.17.0]: https://github.com/RoleModel/actions/releases/tag/v3.17.0
 [v3.16.0]: https://github.com/RoleModel/actions/releases/tag/v3.16.0
 [v3.15.3]: https://github.com/RoleModel/actions/releases/tag/v3.15.3
 [v3.15.2]: https://github.com/RoleModel/actions/releases/tag/v3.15.2
