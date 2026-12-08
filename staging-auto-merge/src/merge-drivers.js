@@ -58,9 +58,6 @@ function normalizeEntry(entry) {
     const known = Object.keys(BUILT_IN_DRIVERS).join(', ')
     throw new Error(`Unknown built-in merge driver "${name}" (built-in drivers: ${known}). Give a script or script-path to add a custom driver.`)
   }
-  if (custom && builtIn) {
-    throw new Error(`Merge driver "${name}" is built in; give a custom driver a different name.`)
-  }
   if (script != null && scriptPath != null) {
     throw new Error(`Merge driver "${name}" takes a script or a script-path, not both.`)
   }
@@ -71,9 +68,10 @@ function normalizeEntry(entry) {
     throw new Error(`Merge driver "${name}" needs a script-path.`)
   }
 
-  const patterns = normalizeFiles(name, files ?? builtIn?.files)
+  // A custom driver may take a built-in driver's name; it replaces that driver.
+  const patterns = normalizeFiles(name, custom ? files : (files ?? builtIn.files))
 
-  if (builtIn) {
+  if (!custom) {
     return { name, files: patterns, description: builtIn.description, path: join(DRIVERS_DIR, name) }
   }
   return script != null

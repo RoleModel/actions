@@ -61,7 +61,7 @@ Built-in drivers:
 
 A custom driver is a mapping with:
 
-- `name`: letters, numbers, `-` and `_`; can't be a built-in driver's name
+- `name`: letters, numbers, `-` and `_`. Each name may appear only once.
 - `files`: a [gitattributes pattern](https://git-scm.com/docs/gitattributes#_description) or a list of them
 - `script` or `script-path`: the driver itself, either inline or as a path to a script file in the repository. The action reads a `script-path` from the primary branch before merging anything, so a pull request that changes the script doesn't change how staging merges. Either one runs with bash unless it starts with a `#!`. Git calls it with the base, ours, and theirs versions of the file, the conflict marker size, and the file's path. It writes the result to ours (`$2`) and exits non-zero to leave a conflict.
 

@@ -40,6 +40,13 @@ describe('parseMergeDrivers', () => {
     expect(driver.script).toBeUndefined()
   })
 
+  it('lets a custom driver take a built-in driver\'s name', () => {
+    const [driver] = parseMergeDrivers('- name: railsschema\n  files: db/schema.rb\n  script-path: bin/merge-schema')
+
+    expect(driver).toMatchObject({ name: 'railsschema', files: ['db/schema.rb'], scriptPath: 'bin/merge-schema' })
+    expect(driver.path).toBeUndefined()
+  })
+
   it('lets a built-in driver apply to other files', () => {
     const [driver] = parseMergeDrivers('- name: railsschema\n  files: db/primary_schema.rb')
 
@@ -49,14 +56,14 @@ describe('parseMergeDrivers', () => {
   it.each([
     ['an unknown built-in driver', 'nope', /Unknown built-in merge driver "nope"/],
     ['a custom driver without files', '- name: mine\n  script: exit 0', /"mine" needs files/],
-    ['a custom driver reusing a built-in name', '- name: railsschema\n  files: x\n  script: exit 0', /is built in/],
-    ['a built-in name with a script-path', '- name: railsschema\n  files: x\n  script-path: bin/x', /is built in/],
     ['both a script and a script-path', '- name: mine\n  files: x\n  script: exit 0\n  script-path: bin/x', /not both/],
     ['a blank script-path', '- name: mine\n  files: x\n  script-path: ""', /needs a script-path/],
     ['a name git config cannot hold', '- name: "my driver"\n  files: x\n  script: exit 0', /name must be/],
     ['a file pattern with a space', '- name: mine\n  files: "a b"\n  script: exit 0', /invalid file pattern/],
     ['a misspelled key', '- name: mine\n  file: x\n  script: exit 0', /unknown keys: file/],
     ['the same driver twice', '- railsschema\n- railsschema', /listed more than once/],
+    ['a custom driver alongside the built-in it is named after', '- railsschema\n- name: railsschema\n  files: x\n  script: exit 0', /listed more than once/],
+    ['a custom driver named after a built-in without files', '- name: railsschema\n  script: exit 0', /"railsschema" needs files/],
   ])('rejects %s', (_, input, message) => {
     expect(() => parseMergeDrivers(input)).toThrow(message)
   })
