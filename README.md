@@ -53,17 +53,17 @@ Inputs:
 
 ### Merge drivers
 
-A merge driver resolves conflicts git can't, such as two PRs that each bump the same version line. Each entry in `merge-drivers` is either the name of a built-in driver or a mapping for a custom one. You can list several and mix both kinds.
+A merge driver resolves conflicts git can't, such as two PRs that each bump the same db/schema.rb version line. Each entry in `merge-drivers` is either the name of a built-in driver or a mapping for a custom one. You can list several and mix both kinds.
 
 Built-in drivers:
 
-- `railsschema`: for `db/schema.rb`. Two PRs that each add a migration both change the `define(version: …)` line. This sets that line to the newest version, then merges the rest of the file as git normally would, so a real schema conflict still fails.
+- `railsschema`: for `db/schema.rb`. Two PRs that each add a migration both change the `define(version: …)` line. This sets that line to the newest version, then merges the rest of the file as git normally would, so only real schema conflicts fail.
 
 A custom driver is a mapping with:
 
 - `name`: letters, numbers, `-` and `_`. Each name may appear only once.
 - `files`: a [gitattributes pattern](https://git-scm.com/docs/gitattributes#_description) or a list of them
-- `script` or `script-path`: the driver itself, either inline or as a path to a script file in the repository. The action reads a `script-path` from the primary branch before merging anything, so a pull request that changes the script doesn't change how staging merges. Either one runs with bash unless it starts with a `#!`. Git calls it with the base, ours, and theirs versions of the file, the conflict marker size, and the file's path. It writes the result to ours (`$2`) and exits non-zero to leave a conflict.
+- `script` or `script-path`: the driver itself, either inline or as a path to a script file in the repository. With `script-path`, the script is copied from the primary branch so that the behavior stays consistent for the full merge. Follow Git's conventions for merge driver script arguments, exit codes, and output.
 
 A built-in driver given as a mapping takes `files` to apply it to other files.
 
