@@ -30218,6 +30218,95 @@ ${source}`;
     return drivers.flatMap((driver) => driver.files.map((pattern) => `${pattern} merge=${driver.name}`));
   }
 }
+class MergeSequencePlanner {
+  /**
+   * @param {PullRequest[]} stagedPullRequests The open pull requests with the staging label, oldest
+   *   first.
+   * @param {object} options
+   * @param {string} options.primaryBranch
+   * @param {PullRequest[]} [options.allOpenPullRequests] Every open pull request, staged ones
+   *   included. Lets a shared base branch take its title and pull request from an open pull request
+   *   that isn't staged.
+   */
+  constructor(stagedPullRequests, { primaryBranch, allOpenPullRequests = stagedPullRequests } = {}) {
+    if (!primaryBranch) {
+      throw new Error("Primary branch is required.");
+    }
+    this.stagedPullRequests = stagedPullRequests;
+    this.primaryBranch = primaryBranch;
+    this.stagedPullRequestsByHead = new Map(stagedPullRequests.map((pr) => [pr.head.ref, pr]));
+    this.openPullRequestsByHead = new Map(allOpenPullRequests.map((pr) => [pr.head.ref, pr]));
+    this.stagedPullRequestCountsByBase = /* @__PURE__ */ new Map();
+    for (const pr of stagedPullRequests) {
+      const count = this.stagedPullRequestCountsByBase.get(pr.base.ref) ?? 0;
+      this.stagedPullRequestCountsByBase.set(pr.base.ref, count + 1);
+    }
+  }
+  /**
+   * Plans the merge steps.
+   *
+   * @returns {MergeStep[]} The steps in merge order: every step comes after the steps it requires.
+   */
+  plan() {
+    this.steps = [];
+    this.stepIdsByBranch = /* @__PURE__ */ new Map();
+    this.resolving = /* @__PURE__ */ new Set();
+    for (const pr of this.stagedPullRequests) this.stepFor(pr.head.ref);
+    for (const pr of this.stagedPullRequests) this.addRequiredBy(this.stepIdsByBranch.get(pr.head.ref), pr.number);
+    return this.steps;
+  }
+  /**
+   * Adds the step for a branch, after the step for its base branch if that needs one.
+   *
+   * @param {string} branch
+   * @returns {number} The id of the branch's step.
+   */
+  stepFor(branch) {
+    if (this.stepIdsByBranch.has(branch)) return this.stepIdsByBranch.get(branch);
+    const pullRequest = this.openPullRequestsByHead.get(branch);
+    const baseBranch = pullRequest?.base.ref;
+    this.resolving.add(branch);
+    const baseStepId = baseBranch ? this.baseStepFor(baseBranch) : null;
+    this.resolving.delete(branch);
+    const step = {
+      id: this.steps.length,
+      branch,
+      title: pullRequest?.title ?? `Merge branch '${branch}'`,
+      pullRequest: pullRequest?.number ?? null,
+      since: baseStepId === null ? null : baseBranch,
+      requires: baseStepId === null ? [] : [baseStepId],
+      requiredBy: []
+    };
+    this.steps.push(step);
+    this.stepIdsByBranch.set(branch, step.id);
+    return step.id;
+  }
+  /**
+   * Finds or adds the step for a base branch, if it gets one.
+   *
+   * @param {string} branch The base branch.
+   * @returns {number | null} The id of the base branch's step, or null when it gets no step of its
+   *   own and the branch on it should merge all of its commits.
+   */
+  baseStepFor(branch) {
+    if (branch === this.primaryBranch || this.resolving.has(branch)) return null;
+    const staged = this.stagedPullRequestsByHead.has(branch);
+    const shared = (this.stagedPullRequestCountsByBase.get(branch) ?? 0) >= 2;
+    return staged || shared ? this.stepFor(branch) : null;
+  }
+  /**
+   * Records that a staged pull request needs a step and every step that step requires.
+   *
+   * @param {number} id The step's id.
+   * @param {number} number The staged pull request's number.
+   */
+  addRequiredBy(id, number) {
+    const step = this.steps[id];
+    if (step.requiredBy.includes(number)) return;
+    step.requiredBy.push(number);
+    for (const requiredId of step.requires) this.addRequiredBy(requiredId, number);
+  }
+}
 class StagingAutoMerge {
   // mergeDrivers is the merge-drivers input; scriptDir is where custom driver
   // scripts are written.
@@ -30258,53 +30347,41 @@ class StagingAutoMerge {
     }
     this.logger.info("Label Name: ", this.stagingLabelName);
   }
+  /**
+   * Merges the staged pull requests in the order MergeSequencePlanner gives, skipping any step whose
+   * required steps didn't merge.
+   */
   async mergeStagedPullRequests() {
-    const openPullRequests = await this.octokit.paginate(this.octokit.rest.pulls.list, {
+    const allOpenPullRequests = await this.octokit.paginate(this.octokit.rest.pulls.list, {
       ...this.repo,
       state: "open",
       sort: "created",
       direction: "asc",
       per_page: 100
     });
-    const stagedPullRequests = openPullRequests.filter((pr) => this.hasStagingLabel(pr.labels));
-    this.openPullRequestsByHead = new Map(openPullRequests.map((pr) => [pr.head.ref, pr]));
-    this.stagedPullRequestsByHead = new Map(stagedPullRequests.map((pr) => [pr.head.ref, pr]));
-    this.stagedPullRequestCountsByBase = /* @__PURE__ */ new Map();
-    for (const pr of stagedPullRequests) {
-      const count = this.stagedPullRequestCountsByBase.get(pr.base.ref) ?? 0;
-      this.stagedPullRequestCountsByBase.set(pr.base.ref, count + 1);
-    }
-    this.mergedBranches = /* @__PURE__ */ new Map();
-    for (const pr of stagedPullRequests) {
-      await this.mergePullRequest(pr);
+    const stagedPullRequests = allOpenPullRequests.filter((pr) => this.hasStagingLabel(pr.labels));
+    const steps = new MergeSequencePlanner(stagedPullRequests, {
+      primaryBranch: this.primaryBranch,
+      allOpenPullRequests
+    }).plan();
+    const merged = /* @__PURE__ */ new Set();
+    for (const step of steps) {
+      if (!step.requires.every((id) => merged.has(id))) {
+        this.logger.info(`Skipping ${step.branch} because a branch it is based on was not merged`);
+        continue;
+      }
+      if (await this.mergeStep(step)) merged.add(step.id);
     }
   }
-  // Merges a staged pull request, merging its base branch first when the base is staged too or
-  // is shared by several staged pull requests. The pull request then adds only its own commits.
-  async mergePullRequest(pr) {
-    const { title, number, head: { ref: branch }, base: { ref: baseBranch } } = pr;
-    if (this.mergedBranches.has(branch)) return this.mergedBranches.get(branch);
-    this.mergedBranches.set(branch, false);
-    const baseMerged = await this.mergeBaseBranch(baseBranch);
-    const merged = await this.squashMerge({ branch, title, number, since: baseMerged ? baseBranch : null });
-    this.mergedBranches.set(branch, merged);
-    return merged;
-  }
-  async mergeBaseBranch(branch) {
-    if (branch === this.primaryBranch) return false;
-    const stagedPullRequest = this.stagedPullRequestsByHead.get(branch);
-    if (stagedPullRequest) return this.mergePullRequest(stagedPullRequest);
-    if ((this.stagedPullRequestCountsByBase.get(branch) ?? 0) < 2) return false;
-    if (!this.mergedBranches.has(branch)) {
-      const title = this.openPullRequestsByHead.get(branch)?.title ?? `Merge branch '${branch}'`;
-      this.mergedBranches.set(branch, await this.squashMerge({ branch, title }));
-    }
-    return this.mergedBranches.get(branch);
-  }
-  // Squashes origin/<branch> onto HEAD as one commit. With `since`, only the commits on the branch
-  // that aren't on origin/<since> are applied. On a conflict, comments on the pull request `number`
-  // (if any) and removes its staging label.
-  async squashMerge({ branch, title, number, since }) {
+  /**
+   * Squashes origin/<branch> onto HEAD as one commit. With `since`, only the commits on the branch
+   * that aren't on origin/<since> are applied.
+   *
+   * @param {import('./merge-sequence-planner.js').MergeStep} step
+   * @returns {Promise<boolean>} Whether the step merged.
+   */
+  async mergeStep(step) {
+    const { branch, title, since } = step;
     const args = ["merge-tree", "--write-tree"];
     if (since) {
       const { stdout: stdout2 } = await this.exec("git", ["merge-base", `origin/${since}`, `origin/${branch}`]);
@@ -30314,14 +30391,36 @@ class StagingAutoMerge {
     this.logger.info(since ? `Merging ${branch} (commits not on ${since})` : `Merging ${branch}`);
     const { exitCode, stdout, stderr } = await this.exec("git", args, { ignoreReturnCode: true });
     if (exitCode !== 0) {
-      if (number) {
-        await this.createMergeConflictComment(number, stdout, stderr);
-        await this.removeStagingLabel(number);
-      }
+      await this.reportConflicts(step, this.formatCommentBody(stdout, stderr));
       return false;
     }
     await this.commitTree(stdout.split("\n")[0].trim(), title);
     return true;
+  }
+  /**
+   * Comments the conflicts on the step's own pull request, if it has one, and tells every other
+   * staged pull request that needs the step that its base branch conflicts. Removes the staging
+   * label from all of them.
+   *
+   * @param {import('./merge-sequence-planner.js').MergeStep} step The step that failed to merge.
+   * @param {string} conflicts The formatted conflict list.
+   */
+  async reportConflicts({ branch, pullRequest, requiredBy }, conflicts) {
+    let baseComment;
+    if (pullRequest) {
+      baseComment = await this.createComment(pullRequest, conflicts);
+    }
+    for (const number of requiredBy) {
+      if (number === pullRequest) continue;
+      const intro = `Could not merge into staging: base branch \`${branch}\` has merge conflicts.`;
+      const body2 = pullRequest ? `${intro} See ${baseComment?.html_url ?? `#${pullRequest}`}.` : `${intro}
+
+${conflicts}`;
+      await this.createComment(number, body2);
+    }
+    for (const number of requiredBy) {
+      await this.removeStagingLabel(number);
+    }
   }
   async commitTree(tree, message) {
     const { stdout: headTree } = await this.exec("git", ["rev-parse", "HEAD^{tree}"]);
@@ -30400,13 +30499,19 @@ Merge Command Error: ${consoleErrorMessage}`;
       }
     }
   }
-  async createMergeConflictComment(issueNumber, execOutput, execError) {
-    await this.octokit.rest.issues.createComment({
+  /**
+   * @param {number} issueNumber
+   * @param {string} body
+   * @returns {Promise<{ html_url: string } | undefined>} The created comment.
+   */
+  async createComment(issueNumber, body2) {
+    const response2 = await this.octokit.rest.issues.createComment({
       owner: this.repo.owner,
       repo: this.repo.repo,
       issue_number: issueNumber,
-      body: this.formatCommentBody(execOutput, execError)
+      body: body2
     });
+    return response2?.data;
   }
 }
 try {

@@ -158,7 +158,29 @@ describe('StagingAutoMerge with real branches', () => {
     expect(readFileSync(join(runner, 'epic.txt'), 'utf8')).toBe('epic\n')
   })
 
-  it('merges a stacked pull request in full when its base pull request conflicts', async () => {
+  const comments = () =>
+    octokit.rest.issues.createComment.mock.calls.map(([{ issue_number, body }]) => ({ number: issue_number, body }))
+  const unlabeled = () => octokit.rest.issues.removeLabel.mock.calls.map(([{ issue_number }]) => issue_number)
+
+  /**
+   * Cuts epic from main with a change to shared.txt, cuts part-one and part-two from epic, then
+   * changes the same line on main so epic conflicts.
+   */
+  const setupConflictingEpic = () => {
+    setupMain()
+    git(work(), 'checkout', '-qb', 'epic')
+    commit(work(), 'shared.txt', 'epic\n', 'Epic change')
+    git(work(), 'checkout', '-qb', 'part-one')
+    commit(work(), 'one.txt', 'one\n', 'Part one')
+    git(work(), 'checkout', '-q', 'epic')
+    git(work(), 'checkout', '-qb', 'part-two')
+    commit(work(), 'two.txt', 'two\n', 'Part two')
+    git(work(), 'checkout', '-q', 'main')
+    commit(work(), 'shared.txt', 'main\n', 'Main change')
+    push()
+  }
+
+  it('skips a stacked pull request whose base pull request conflicts and links it to the conflicts', async () => {
     setupMain()
     git(work(), 'checkout', '-qb', 'base-feature')
     commit(work(), 'shared.txt', 'base\n', 'Base change')
@@ -167,11 +189,55 @@ describe('StagingAutoMerge with real branches', () => {
     git(work(), 'checkout', '-q', 'main')
     commit(work(), 'shared.txt', 'main\n', 'Main change')
     push()
+    octokit.rest.issues.createComment.mockResolvedValueOnce({ data: { html_url: 'https://github.com/rolemodel/app/pull/1#issuecomment-9' } })
 
-    await runAction([pr(1, 'base-feature', 'main'), pr(2, 'stacked-feature', 'base-feature')])
+    const runner = await runAction([pr(1, 'base-feature', 'main'), pr(2, 'stacked-feature', 'base-feature')])
 
-    const commentedOn = octokit.rest.issues.createComment.mock.calls.map(([{ issue_number }]) => issue_number)
-    expect(commentedOn).toEqual([1, 2])
-    expect(octokit.rest.issues.createComment.mock.calls[0][0].body).toContain('shared.txt')
+    expect(comments()).toEqual([
+      { number: 1, body: 'Merge Conflicts in these files:\nshared.txt' },
+      {
+        number: 2,
+        body: 'Could not merge into staging: base branch `base-feature` has merge conflicts. See https://github.com/rolemodel/app/pull/1#issuecomment-9.',
+      },
+    ])
+    expect(unlabeled()).toEqual([1, 2])
+    expect(git(runner, 'rev-parse', 'origin/staging')).toBe(git(runner, 'rev-parse', 'origin/main'))
+  })
+
+  it('skips the pull requests on a conflicting shared base branch and lists its conflicts on each', async () => {
+    setupConflictingEpic()
+
+    await runAction([pr(1, 'part-one', 'epic'), pr(2, 'part-two', 'epic')])
+
+    const body = 'Could not merge into staging: base branch `epic` has merge conflicts.\n\nMerge Conflicts in these files:\nshared.txt'
+    expect(comments()).toEqual([{ number: 1, body }, { number: 2, body }])
+    expect(unlabeled()).toEqual([1, 2])
+  })
+
+  it('comments the conflicts of a shared base branch on its pull request and links the pull requests on it there', async () => {
+    setupConflictingEpic()
+    octokit.rest.issues.createComment.mockResolvedValueOnce({ data: { html_url: 'https://github.com/rolemodel/app/pull/3#issuecomment-7' } })
+
+    await runAction([pr(3, 'epic', 'main', []), pr(1, 'part-one', 'epic'), pr(2, 'part-two', 'epic')])
+
+    const body = 'Could not merge into staging: base branch `epic` has merge conflicts. See https://github.com/rolemodel/app/pull/3#issuecomment-7.'
+    expect(comments()).toEqual([
+      { number: 3, body: 'Merge Conflicts in these files:\nshared.txt' },
+      { number: 1, body },
+      { number: 2, body },
+    ])
+    expect(unlabeled()).toEqual([1, 2])
+  })
+
+  it('still merges pull requests that do not depend on a conflicting base branch', async () => {
+    setupConflictingEpic()
+    git(work(), 'checkout', '-qb', 'independent')
+    commit(work(), 'independent.txt', 'independent\n', 'Independent')
+    push()
+
+    const runner = await runAction([pr(1, 'part-one', 'epic'), pr(4, 'independent', 'main'), pr(2, 'part-two', 'epic')])
+
+    expect(stagingSubjects(runner)).toEqual(['PR independent'])
+    expect(unlabeled()).toEqual([1, 2])
   })
 })

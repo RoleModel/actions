@@ -1,5 +1,6 @@
 import { getExecOutput } from '@actions/exec'
 import MergeDrivers from './merge-drivers.js'
+import MergeSequencePlanner from './merge-sequence-planner.js'
 
 export default class StagingAutoMerge {
   // mergeDrivers is the merge-drivers input; scriptDir is where custom driver
@@ -50,63 +51,44 @@ export default class StagingAutoMerge {
     this.logger.info('Label Name: ', this.stagingLabelName)
   }
 
+  /**
+   * Merges the staged pull requests in the order MergeSequencePlanner gives, skipping any step whose
+   * required steps didn't merge.
+   */
   async mergeStagedPullRequests() {
-    const openPullRequests = await this.octokit.paginate(this.octokit.rest.pulls.list, {
+    const allOpenPullRequests = await this.octokit.paginate(this.octokit.rest.pulls.list, {
       ...this.repo,
       state: 'open',
       sort: 'created',
       direction: 'asc',
       per_page: 100,
     })
-    const stagedPullRequests = openPullRequests.filter((pr) => this.hasStagingLabel(pr.labels))
+    const stagedPullRequests = allOpenPullRequests.filter((pr) => this.hasStagingLabel(pr.labels))
+    const steps = new MergeSequencePlanner(stagedPullRequests, {
+      primaryBranch: this.primaryBranch,
+      allOpenPullRequests,
+    }).plan()
 
-    this.openPullRequestsByHead = new Map(openPullRequests.map((pr) => [pr.head.ref, pr]))
-    this.stagedPullRequestsByHead = new Map(stagedPullRequests.map((pr) => [pr.head.ref, pr]))
-    this.stagedPullRequestCountsByBase = new Map()
-    for (const pr of stagedPullRequests) {
-      const count = this.stagedPullRequestCountsByBase.get(pr.base.ref) ?? 0
-      this.stagedPullRequestCountsByBase.set(pr.base.ref, count + 1)
-    }
-    this.mergedBranches = new Map()
+    const merged = new Set()
+    for (const step of steps) {
+      if (!step.requires.every((id) => merged.has(id))) {
+        this.logger.info(`Skipping ${step.branch} because a branch it is based on was not merged`)
+        continue
+      }
 
-    for (const pr of stagedPullRequests) {
-      await this.mergePullRequest(pr)
+      if (await this.mergeStep(step)) merged.add(step.id)
     }
   }
 
-  // Merges a staged pull request, merging its base branch first when the base is staged too or
-  // is shared by several staged pull requests. The pull request then adds only its own commits.
-  async mergePullRequest(pr) {
-    const { title, number, head: { ref: branch }, base: { ref: baseBranch } } = pr
-    if (this.mergedBranches.has(branch)) return this.mergedBranches.get(branch)
-
-    // Marks the branch before merging its base, so a cycle of base branches ends.
-    this.mergedBranches.set(branch, false)
-    const baseMerged = await this.mergeBaseBranch(baseBranch)
-    const merged = await this.squashMerge({ branch, title, number, since: baseMerged ? baseBranch : null })
-    this.mergedBranches.set(branch, merged)
-    return merged
-  }
-
-  async mergeBaseBranch(branch) {
-    if (branch === this.primaryBranch) return false
-
-    const stagedPullRequest = this.stagedPullRequestsByHead.get(branch)
-    if (stagedPullRequest) return this.mergePullRequest(stagedPullRequest)
-
-    if ((this.stagedPullRequestCountsByBase.get(branch) ?? 0) < 2) return false
-
-    if (!this.mergedBranches.has(branch)) {
-      const title = this.openPullRequestsByHead.get(branch)?.title ?? `Merge branch '${branch}'`
-      this.mergedBranches.set(branch, await this.squashMerge({ branch, title }))
-    }
-    return this.mergedBranches.get(branch)
-  }
-
-  // Squashes origin/<branch> onto HEAD as one commit. With `since`, only the commits on the branch
-  // that aren't on origin/<since> are applied. On a conflict, comments on the pull request `number`
-  // (if any) and removes its staging label.
-  async squashMerge({ branch, title, number, since }) {
+  /**
+   * Squashes origin/<branch> onto HEAD as one commit. With `since`, only the commits on the branch
+   * that aren't on origin/<since> are applied.
+   *
+   * @param {import('./merge-sequence-planner.js').MergeStep} step
+   * @returns {Promise<boolean>} Whether the step merged.
+   */
+  async mergeStep(step) {
+    const { branch, title, since } = step
     const args = ['merge-tree', '--write-tree']
     if (since) {
       const { stdout } = await this.exec('git', ['merge-base', `origin/${since}`, `origin/${branch}`])
@@ -118,15 +100,41 @@ export default class StagingAutoMerge {
     const { exitCode, stdout, stderr } = await this.exec('git', args, { ignoreReturnCode: true })
 
     if (exitCode !== 0) {
-      if (number) {
-        await this.createMergeConflictComment(number, stdout, stderr)
-        await this.removeStagingLabel(number)
-      }
+      await this.reportConflicts(step, this.formatCommentBody(stdout, stderr))
       return false
     }
 
     await this.commitTree(stdout.split('\n')[0].trim(), title)
     return true
+  }
+
+  /**
+   * Comments the conflicts on the step's own pull request, if it has one, and tells every other
+   * staged pull request that needs the step that its base branch conflicts. Removes the staging
+   * label from all of them.
+   *
+   * @param {import('./merge-sequence-planner.js').MergeStep} step The step that failed to merge.
+   * @param {string} conflicts The formatted conflict list.
+   */
+  async reportConflicts({ branch, pullRequest, requiredBy }, conflicts) {
+    let baseComment
+    if (pullRequest) {
+      baseComment = await this.createComment(pullRequest, conflicts)
+    }
+
+    for (const number of requiredBy) {
+      if (number === pullRequest) continue
+
+      const intro = `Could not merge into staging: base branch \`${branch}\` has merge conflicts.`
+      const body = pullRequest
+        ? `${intro} See ${baseComment?.html_url ?? `#${pullRequest}`}.`
+        : `${intro}\n\n${conflicts}`
+      await this.createComment(number, body)
+    }
+
+    for (const number of requiredBy) {
+      await this.removeStagingLabel(number)
+    }
   }
 
   async commitTree(tree, message) {
@@ -221,12 +229,18 @@ export default class StagingAutoMerge {
     }
   }
 
-  async createMergeConflictComment(issueNumber, execOutput, execError) {
-    await this.octokit.rest.issues.createComment({
+  /**
+   * @param {number} issueNumber
+   * @param {string} body
+   * @returns {Promise<{ html_url: string } | undefined>} The created comment.
+   */
+  async createComment(issueNumber, body) {
+    const response = await this.octokit.rest.issues.createComment({
       owner: this.repo.owner,
       repo: this.repo.repo,
       issue_number: issueNumber,
-      body: this.formatCommentBody(execOutput, execError),
+      body,
     })
+    return response?.data
   }
 }
