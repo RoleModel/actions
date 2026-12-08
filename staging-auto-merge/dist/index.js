@@ -30086,13 +30086,17 @@ const BUILT_IN_DRIVERS = {
 };
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 class MergeDrivers {
+  /**
+   *
+   * @param {string} input - The YAML string for the merge-drivers action input
+   * @param {*} param1
+   */
   constructor(input, { runner, logger = console, scriptDir } = {}) {
     this.input = input;
     this.runner = runner;
     this.logger = logger;
     this.scriptDir = scriptDir ?? join(process.env.RUNNER_TEMP || tmpdir(), "staging-auto-merge-drivers");
   }
-  // Parses the input, throwing if any driver is invalid.
   validate() {
     this.drivers = this.parse(this.input);
     return this.drivers;
@@ -30100,9 +30104,6 @@ class MergeDrivers {
   get names() {
     return this.drivers.map((driver) => driver.name);
   }
-  // Registers the drivers in the checkout only: .git/info/attributes and local
-  // git config, so nothing is committed. A script-path is read from the
-  // checkout as it stands now.
   async install() {
     const drivers = this.drivers ?? this.validate();
     if (!drivers.length) return;
@@ -30118,10 +30119,11 @@ class MergeDrivers {
 `);
     this.logger.info("Merge drivers: ", this.names.join(", "));
   }
-  // Writes each custom driver's script to scriptDir and returns the drivers
-  // with the path git should run. A script-path is read relative to repoDir and
-  // copied, so a pull request that changes the script can't change how staging
-  // merges.
+  /**
+   * Copies each custom driver's script from the repository's base branch.
+   * This ensures no PR changes to the driver script are pulled in, so its
+   * behavior is consistent for the full merge.
+   */
   async writeScripts(repoDir) {
     if (this.drivers.some((driver) => this.isCustom(driver))) await mkdir(this.scriptDir, { recursive: true });
     return Promise.all(
