@@ -52,4 +52,4 @@ runs:
         path: |
           public/assets
           app/assets/builds
-        key: rails-assets-${{ hashFiles('app/assets/images/**/*', 'app/assets/stylesheets/**/*', 'app/javascript/**/*', 'engines/*/app/assets/**/*', 'engines/*/app/javascript/**/*', 'packs/*/app/assets/**/*', 'packs/*/app/javascript/**/*', 'yarn.lock', 'Gemfile.lock') }}
+        key: ${{ steps.check-asset-cache.outputs.cache-primary-key }}
