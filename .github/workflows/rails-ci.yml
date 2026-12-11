@@ -128,17 +128,6 @@ jobs:
         if: ${{ env.EXTRA_SECRETS != '' }}
         run: echo "$EXTRA_SECRETS" >> "$GITHUB_ENV"
 
-      # Ruby/gems and apt packages background immediately; corepack → node → yarn
-      # chain in the foreground so yarn install can overlap with the slow installs.
-      # Below, gem-only and yarn-only steps are unblocked as soon as their one
-      # real dependency finishes, rather than all waiting on each other.
-      - name: Install Ruby and Gems
-        id: install-ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-        background: true
-
       # Guarded in the shell rather than with a step-level `if` so the step
       # always completes and the `wait: [install-apt]` below always resolves.
       - name: Install system packages
@@ -206,9 +195,14 @@ jobs:
           restore-keys: parallel-spec-runtimes-${{ github.event.repository.default_branch }}-
         background: true
 
-      # Gem-only work can start as soon as gems are ready, instead of waiting
-      # on node/yarn/assets too.
-      - wait: [install-ruby]
+      # Native gems compile against apt headers on a gem cache miss.
+      - wait: [install-apt]
+
+      - name: Install Ruby and Gems
+        id: install-ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
 
       - name: Rubocop
         if: ${{ inputs.rubocop_command }}
@@ -227,13 +221,6 @@ jobs:
           brakeman_version: ${{ inputs.brakeman_version }}
           reporter: github-pr-check
         background: true
-
-      # Booting the app loads gems (poppler, vips, …) that dlopen the system
-      # libraries from apt_packages, so app-booting steps must also wait on
-      # install-apt — otherwise they race the apt install and fail
-      # intermittently with e.g. "Typelib file for namespace 'Poppler' not
-      # found". Lint steps above don't boot the app, so they start sooner.
-      - wait: [install-apt]
 
       - name: Project Stats
         id: project-stats
