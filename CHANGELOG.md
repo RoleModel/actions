@@ -1,5 +1,11 @@
 # RoleModel/actions
 
+## [v3.18.0] Dec 11, 2026
+
+- `rails-ci.yml` installs gems after `apt_packages`, so a gem cache miss no longer races apt while compiling native gems such as `cairo` and `poppler`.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
 ## [v3.17.2] Dec 9, 2026
 
 - The asset cache key now covers assets in `engines/*` and `packs/*`.
@@ -158,6 +164,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.18.0]: https://github.com/RoleModel/actions/releases/tag/v3.18.0
 [v3.17.2]: https://github.com/RoleModel/actions/releases/tag/v3.17.2
 [v3.17.1]: https://github.com/RoleModel/actions/releases/tag/v3.17.1
 [v3.17.0]: https://github.com/RoleModel/actions/releases/tag/v3.17.0
