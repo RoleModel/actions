@@ -1,3 +1,11 @@
+# Rebuilds the staging branch with the changes from every open pull request labeled "Staging".
+# The staging branch is first reset to match the primary branch, then the action attempts to
+# merge Staging-labeled PRs into, oldest to newest.
+#
+# If merging a PR fails, a comment is added to the PR with the details of the conflict, and
+# the Staging label is removed from the PR so that the labels represent the actual state
+# of the staging branch, and to prevent comment spam.
+
 name: Update Staging
 description: Keep the staging branch up-to-date with PRs tagged with the "Staging" label.
 
@@ -11,6 +19,17 @@ inputs:
     description: The primary branch name (defaults to `main`).
     required: false
     default: main
+
+  merge-drivers:
+    description: >
+      Git merge drivers to use while merging pull requests, as a YAML list.
+      Each entry is the name of a built-in driver (railsschema) or a mapping
+      with name, files (a pattern or list of patterns) and either script (an
+      inline custom driver) or script-path (a script file in the repository,
+      read from the primary branch). Git calls a custom driver with base, ours,
+      theirs, marker size and path. Default: none.
+    required: false
+    default: ''
 
 runs:
   using: node24
