@@ -41,7 +41,14 @@ Example:
 
 Use this action to maintain a `staging` branch with the changes from all open PRs labeled `Staging`. This is recommended to be used with a workflow that auto-deploys the `staging` branch. Most apps should call the [Maintain Staging reusable workflow](#maintain-staging-reusable-workflow), which wraps this action.
 
-If a PR cannot be merged cleanly, the action comments on the PR with conflict details and removes the `Staging` label.
+Each PR lands on `staging` as one squashed commit titled with the PR's title. If a PR cannot be merged cleanly, the action comments on the PR with conflict details and removes the `Staging` label.
+
+PRs based on a branch other than the primary branch:
+
+- **Stacked PRs.** If a PR's base branch is the head of another `Staging` PR, the action merges the base PR first, then only the commits the stacked PR adds to its base. A base PR that has moved on since the stacked branch was cut doesn't cause a conflict.
+- **Shared base branches.** If two or more `Staging` PRs share a base branch, the action merges that branch once, titled with its open PR's title or `Merge branch '<name>'`, then only the commits each PR adds to it. The base branch doesn't need the label.
+- **Anything else.** A lone PR on an unlabeled base branch lands as one commit with all of its changes since the primary branch.
+- **Conflicting base branches.** If a base branch can't be merged, the action skips every `Staging` PR built on it and removes their labels. When the base branch has its own PR, that PR gets the conflict list and each skipped PR gets a link to it. Otherwise each skipped PR gets the base branch name and the conflict list.
 
 This action assumes the repository has already been cloned with `ref: staging` and `fetch-depth: 0` set. Commits/pushes made using the default GitHub Actions access key do not trigger other actions, so make sure to generate a personal access token or SSH key so that staging auto-deploys can work.
 
