@@ -27,16 +27,29 @@ class VersionBumperTest < Minitest::Test
   end
 
   def test_refuses_to_guess_from_a_version_that_isnt_major_minor_patch
-    write 'lib/lazy_chain/version.rb', 'VERSION = "2.0.0.beta2"'
+    write 'lib/lazy_chain/version.rb', 'VERSION = "2.0.0-beta.1"'
 
-    assert_raises(Thor::Error) { bump('--patch') }
-    assert_equal 'VERSION = "2.0.0.beta2"', read('lib/lazy_chain/version.rb')
+    assert_raises(Thor::Error) { bump('--major') }
+    assert_equal 'VERSION = "2.0.0-beta.1"', read('lib/lazy_chain/version.rb')
     assert_equal '2.0.0', bump('--version', '2.0.0')
   end
 
   def test_rejects_an_explicit_version_that_isnt_one
     assert_raises(Thor::Error) { bump('--version', 'huge') }
     assert_raises(Thor::Error) { bump('--version', '') }
+    assert_raises(Thor::Error) { bump('--version', '2.0.0', '--pre', 'alpha') }
+  end
+
+  def test_starts_a_prerelease_of_the_bumped_version
+    assert_equal '2.0.0.alpha.1', bump('--major', '--pre', 'alpha')
+    assert_raises(Thor::Error) { bump('--pre', 'Alpha 2') }
+  end
+
+  def test_leaves_the_file_alone_when_the_bump_does_not_match_the_prerelease
+    write 'lib/lazy_chain/version.rb', 'VERSION = "2.0.0.alpha.1"'
+
+    assert_raises(Thor::Error) { bump }
+    assert_equal 'VERSION = "2.0.0.alpha.1"', read('lib/lazy_chain/version.rb')
   end
 
   def test_keeps_quote_style_and_whatever_follows_the_constant
@@ -75,6 +88,21 @@ class VersionBumperTest < Minitest::Test
     write 'package.json', %({ "name": "@rolemodel/turbo-confirm", "version": "2.2.5" })
 
     assert_equal '2.3.0', bump
+  end
+
+  def test_takes_package_json_as_the_explicit_version_file
+    FileUtils.rm_rf('lib')
+    write 'package.json', %({ "name": "@rolemodel/turbo-confirm", "version": "2.2.5" })
+
+    assert_equal '2.3.0', bump(file: 'package.json')
+    assert_equal '2.4.0', bump(file: './package.json')
+  end
+
+  def test_leaves_a_package_json_without_a_version_alone
+    write 'package.json', %({ "name": "lazy-chain-assets", "private": true })
+
+    assert_equal '1.5.0', bump
+    assert_equal %({ "name": "lazy-chain-assets", "private": true }), read('package.json')
   end
 
   def test_takes_an_explicit_version_file

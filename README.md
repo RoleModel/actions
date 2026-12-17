@@ -103,6 +103,10 @@ on:
         type: choice
         options: [patch, minor, major]
         default: minor
+      prerelease:
+        type: choice
+        options: [none, alpha, beta, rc]
+        default: none
       changelog:
         description: Changelog bullets (separate with $>). Leave blank to use the Unreleased notes or draft them from the commits.
         type: string
@@ -120,6 +124,7 @@ jobs:
     uses: RoleModel/actions/.github/workflows/release.yml@v3
     with:
       bump-type: ${{ inputs.bump-type }}
+      prerelease: ${{ inputs.prerelease != 'none' && inputs.prerelease || '' }}
       changelog: ${{ inputs.changelog }}
       publish-gem: true
     secrets: inherit
@@ -127,7 +132,8 @@ jobs:
 
 ### Inputs
 
-- `bump-type`: `major`, `minor`, or `patch`. Default: `minor`
+- `bump-type`: `major`, `minor`, `patch`, or an explicit version. Default: `minor`
+- `prerelease`: Prerelease label (e.g. `alpha`) for the bumped version (see [bump-version](#bump-version)). A prerelease tag gets a GitHub release marked as a prerelease. Default: blank
 - `changelog`: Bullets for the changelog entry, separated by `$>` or newlines, placed above any Unreleased notes. Blank uses just those notes, or with none, drafts the entry from the commits since the last release (see [changelog-entry](#changelog-entry))
 - `changelog-file`: The changelog to update. Blank, or a file that doesn't exist, skips it. Default: `CHANGELOG.md`
 - `pull-request-section`: Heading of a section in the descriptions of the pull requests merged since the last release, whose text joins the changelog entry (see [changelog-entry](#changelog-entry)). Read with the App's token, which needs read access to pull requests on a private repository. Default: `Changelog`; blank skips the lookup
@@ -157,10 +163,11 @@ None of them checks out the code or picks a token: the push uses whatever creden
 
 ### bump-version
 
-Bumps a Ruby `VERSION = "x.y.z"` constant, keeping its quote style, or a `package.json` `"version"` via `npm version`, which also updates `package-lock.json`. A gem with a `package.json` beside it gets both bumped, so the gem and its npm package release under one version. A `major`, `minor` or `patch` bump only applies to a plain `MAJOR.MINOR.PATCH` version. From a prerelease such as `2.0.0.beta2`, pass the version you want instead.
+Bumps a Ruby `VERSION = "x.y.z"` constant, keeping its quote style, or a `package.json` `"version"` via `npm version`, which also updates `package-lock.json`. A gem with a `package.json` beside it gets both bumped, so the gem and its npm package release under one version. A `package.json` without a `"version"` (private build tooling) is left alone. With a `prerelease` label, a `major` bump from `1.4.2` makes `2.0.0.alpha.1`. From a prerelease, the bump must be the kind that started it (`major` for `2.0.0.alpha.1`), so a release workflow's default `minor` can't publish `2.0.0` by accident. Then the same label counts up (`2.0.0.alpha.2`), a later label starts over (`2.0.0.beta.1`), and no label releases `2.0.0`. A label that goes backwards (beta to alpha) fails. For anything else, pass the version you want.
 
 Inputs:
 - `bump`*: `major`, `minor`, `patch`, or an explicit version (e.g. `2.0.0.rc1`)
+- `prerelease`: Prerelease label, lowercase letters (e.g. `alpha`, `beta`, `rc`). Can't be combined with an explicit version
 - `version-file`: File holding the version. Default: the single `lib/*/version.rb`, else `package.json`
 
 Outputs: `version`, `previous-version`
