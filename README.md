@@ -163,7 +163,7 @@ None of them checks out the code or picks a token: the push uses whatever creden
 
 ### bump-version
 
-Bumps a Ruby `VERSION = "x.y.z"` constant, keeping its quote style, or a `package.json` `"version"` via `npm version`, which also updates `package-lock.json`. A gem with a `package.json` beside it gets both bumped, so the gem and its npm package release under one version. With a `prerelease` label, a `major` bump from `1.4.2` makes `2.0.0.alpha.1`. From a prerelease, the bump must be the kind that started it (`major` for `2.0.0.alpha.1`), so a release workflow's default `minor` can't publish `2.0.0` by accident. Then the same label counts up (`2.0.0.alpha.2`), a later label starts over (`2.0.0.beta.1`), and no label releases `2.0.0`. A label that goes backwards (beta to alpha) fails. For anything else, pass the version you want.
+Bumps a Ruby `VERSION = "x.y.z"` constant, keeping its quote style, or a `package.json` `"version"` via `npm version`, which also updates `package-lock.json`. A gem with a `package.json` beside it gets both bumped, so the gem and its npm package release under one version. A `package.json` without a `"version"` (private build tooling) is left alone. With a `prerelease` label, a `major` bump from `1.4.2` makes `2.0.0.alpha.1`. From a prerelease, the bump must be the kind that started it (`major` for `2.0.0.alpha.1`), so a release workflow's default `minor` can't publish `2.0.0` by accident. Then the same label counts up (`2.0.0.alpha.2`), a later label starts over (`2.0.0.beta.1`), and no label releases `2.0.0`. A label that goes backwards (beta to alpha) fails. For anything else, pass the version you want.
 
 Inputs:
 - `bump`*: `major`, `minor`, `patch`, or an explicit version (e.g. `2.0.0.rc1`)

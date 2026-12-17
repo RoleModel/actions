@@ -1,6 +1,8 @@
 module Release
+  FORMAT = /\A(?<version>\d+\.\d+\.\d+)(?:\.(?<label>[a-z]+)\.?(?<number>\d*))?\z/
+
   def self.parse(string)
-    parts = string.match(/\A(?<version>\d+\.\d+\.\d+)(?:\.(?<label>[a-z]+)\.?(?<number>\d*))?\z/) or
+    parts = string.match(FORMAT) or
       raise ArgumentError, "Can't bump #{string}: expected MAJOR.MINOR.PATCH[.PRERELEASE]. Pass --version instead."
     version = Version.new(*parts[:version].split('.').map(&:to_i))
     parts[:label] ? Pre.new(version:, label: parts[:label], number: parts[:number].to_i) : version

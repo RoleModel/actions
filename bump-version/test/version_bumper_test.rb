@@ -90,6 +90,20 @@ class VersionBumperTest < Minitest::Test
     assert_equal '2.3.0', bump
   end
 
+  def test_takes_package_json_as_the_explicit_version_file
+    FileUtils.rm_rf('lib')
+    write 'package.json', %({ "name": "@rolemodel/turbo-confirm", "version": "2.2.5" })
+
+    assert_equal '2.3.0', bump(file: 'package.json')
+  end
+
+  def test_leaves_a_package_json_without_a_version_alone
+    write 'package.json', %({ "name": "lazy-chain-assets", "private": true })
+
+    assert_equal '1.5.0', bump
+    assert_equal %({ "name": "lazy-chain-assets", "private": true }), read('package.json')
+  end
+
   def test_takes_an_explicit_version_file
     FileUtils.rm_rf('lib')
     write 'config/version.rb', 'VERSION = "0.1.0"'
