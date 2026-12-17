@@ -1,3 +1,5 @@
+require_relative 'prerelease'
+
 Version = Data.define(:major, :minor, :patch) do
   def self.parse(string)
     parts = string.match(/\A(?<release>\d+\.\d+\.\d+)(?:\.(?<label>[a-z]+)\.?(?<number>\d*))?\z/) or
@@ -17,16 +19,4 @@ Version = Data.define(:major, :minor, :patch) do
 
   def kind = patch.nonzero? ? :patch : minor.nonzero? ? :minor : :major
   def to_s = [major, minor, patch].join('.')
-end
-
-Prerelease = Data.define(:release, :label, :number) do
-  def next(bump, pre: nil)
-    raise ArgumentError, "#{self} leads up to a #{release.kind} release, so the bump must be #{release.kind}" unless bump == release.kind
-    return release unless pre
-    raise ArgumentError, "#{pre} would come before #{label}" if pre < label
-
-    with(label: pre, number: pre == label ? number + 1 : 1)
-  end
-
-  def to_s = "#{release}.#{label}.#{number}"
 end
