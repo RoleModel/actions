@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.19.0] Dec 17, 2026
+
+- Add Prerelease Support for RubyGems (#57)
+
 ## [v3.18.0] Dec 11, 2026
 
 - `rails-ci.yml` installs gems after `apt_packages`, so a gem cache miss no longer races apt while compiling native gems such as `cairo` and `poppler`.
@@ -164,6 +168,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.19.0]: https://github.com/RoleModel/actions/releases/tag/v3.19.0
 [v3.18.0]: https://github.com/RoleModel/actions/releases/tag/v3.18.0
 [v3.17.2]: https://github.com/RoleModel/actions/releases/tag/v3.17.2
 [v3.17.1]: https://github.com/RoleModel/actions/releases/tag/v3.17.1
