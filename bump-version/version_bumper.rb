@@ -2,7 +2,7 @@
 
 require 'json'
 require 'thor'
-require_relative 'version'
+require_relative 'release'
 
 class VersionBumper < Thor::Group
   VERSION_PATTERN = /(?<assignment>\bVERSION\s*=\s*)(?<quote>["'])(?<version>[^"']+)\k<quote>/
@@ -45,7 +45,7 @@ class VersionBumper < Thor::Group
   private
 
   def new_version_string
-    @new_version_string ||= options.version? ? options[:version] : Version.parse(current_version_string).next(bump_kind, pre: options[:pre]).to_s
+    @new_version_string ||= options.version? ? options[:version] : Release.parse(current_version_string).next(bump_kind, pre: options[:pre]).to_s
   rescue ArgumentError => e
     raise Thor::Error, e.message
   end

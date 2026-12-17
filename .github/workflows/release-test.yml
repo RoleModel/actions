@@ -40,7 +40,7 @@ jobs:
       - name: Run tests
         run: |
           gem install thor --user-install --conservative --no-document --silent
-          ruby bump-version/test/version_test.rb
+          ruby bump-version/test/release_test.rb
           ruby bump-version/test/version_bumper_test.rb
           ruby changelog-entry/test/changelog_entry_test.rb
 
