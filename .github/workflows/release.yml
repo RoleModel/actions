@@ -8,7 +8,7 @@ on:
   workflow_call:
     inputs:
       bump-type:
-        description: One of `major`, `minor`, or `patch`.
+        description: One of `major`, `minor`, `patch`, or an explicit version (e.g. `1.0.0.alpha.1`).
         type: string
         default: minor
 
@@ -116,7 +116,11 @@ jobs:
       contents: write
     steps:
       - name: Create GitHub release
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: |
+          prerelease=false
+          [[ ${GITHUB_REF_NAME#v} =~ [[:alpha:]] ]] && prerelease=true
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --prerelease="$prerelease"
         env:
           GH_TOKEN: ${{ github.token }}
 
