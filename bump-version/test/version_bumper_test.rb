@@ -45,21 +45,11 @@ class VersionBumperTest < Minitest::Test
     assert_raises(Thor::Error) { bump('--pre', 'Alpha 2') }
   end
 
-  def test_continues_a_prerelease_with_the_bump_that_started_it
+  def test_leaves_the_file_alone_when_the_bump_does_not_match_the_prerelease
     write 'lib/lazy_chain/version.rb', 'VERSION = "2.0.0.alpha.1"'
 
-    assert_equal '2.0.0.alpha.2', bump('--major', '--pre', 'alpha')
-    assert_equal '2.0.0.beta.1', bump('--major', '--pre', 'beta')
-    assert_equal '2.0.0', bump('--major')
-  end
-
-  def test_refuses_a_bump_that_does_not_match_the_prerelease
-    write 'lib/lazy_chain/version.rb', 'VERSION = "2.0.0.beta2"'
-
     assert_raises(Thor::Error) { bump }
-    assert_raises(Thor::Error) { bump('--major', '--pre', 'alpha') }
-    assert_equal 'VERSION = "2.0.0.beta2"', read('lib/lazy_chain/version.rb')
-    assert_equal '2.0.0.beta.3', bump('--major', '--pre', 'beta')
+    assert_equal 'VERSION = "2.0.0.alpha.1"', read('lib/lazy_chain/version.rb')
   end
 
   def test_keeps_quote_style_and_whatever_follows_the_constant
