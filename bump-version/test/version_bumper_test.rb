@@ -95,6 +95,7 @@ class VersionBumperTest < Minitest::Test
     write 'package.json', %({ "name": "@rolemodel/turbo-confirm", "version": "2.2.5" })
 
     assert_equal '2.3.0', bump(file: 'package.json')
+    assert_equal '2.4.0', bump(file: './package.json')
   end
 
   def test_leaves_a_package_json_without_a_version_alone

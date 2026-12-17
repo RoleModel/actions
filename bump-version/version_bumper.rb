@@ -56,7 +56,7 @@ class VersionBumper < Thor::Group
   end
 
   def files
-    @files ||= Dir.glob([file_path_glob, 'package.json']).uniq.map { VersionFile.for(_1) }.select(&:version)
+    @files ||= Dir.glob([file_path_glob, 'package.json']).uniq { File.expand_path(_1) }.map { VersionFile.for(_1) }.select(&:version)
   end
 
   class << self
