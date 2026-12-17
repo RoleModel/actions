@@ -15,6 +15,9 @@ class VersionBumper < Thor::Group
     class_option :minor, type: :boolean, lazy_default: true, desc: 'Bump minor version (default behavior)'
     class_option :version, type: :string, desc: 'Bump to a specific version (overrides all other flags)'
   end
+  class_option :pre, type: :string,
+                     desc: 'Prerelease label (e.g. alpha): starts a prerelease of the bumped version, or continues the current one'
+  class_exclusive :version, :pre
 
   def validate_explicit_version
     if options.version?
@@ -22,10 +25,17 @@ class VersionBumper < Thor::Group
 
       raise Thor::Error, "#{options[:version].inspect} isn't an acceptable version format"
     end
+    raise Thor::Error, "#{options[:pre].inspect} isn't a prerelease label like alpha" if options.pre? && !options[:pre].match?(/\A[a-z]+\z/)
 
-    return if current_version_string.match?(/\A\d+\.\d+\.\d+\z/)
+    return if current_version_string.match?(/\A\d+\.\d+\.\d+(\.[a-z][a-z0-9.]*)?\z/)
 
-    raise Thor::Error, "Can't bump #{current_version_string}: expected MAJOR.MINOR.PATCH. Pass --version instead."
+    raise Thor::Error, "Can't bump #{current_version_string}: expected MAJOR.MINOR.PATCH[.PRERELEASE]. Pass --version instead."
+  end
+
+  def validate_progression
+    return if Gem::Version.new(new_version_string) > current_version
+
+    raise Thor::Error, "#{new_version_string} doesn't come after #{current_version_string}"
   end
 
   def bump_version
@@ -42,21 +52,43 @@ class VersionBumper < Thor::Group
   private
 
   def new_version_string
-    @new_version_string ||= begin
-      return options[:version] if options.version?
+    @new_version_string ||= options.version? ? options[:version] : [release_string, prerelease_string].compact.join('.')
+  end
 
-      nv = current_version.bump
-      # we now have a two segment version, unless this was a patch
-      nv = nv.bump if options.major?
-      # fill in missing segments to ensure a three-segment version
-      nv.segments.fill(0, nv.segments.size, 3 - nv.segments.size).join('.')
+  def release_string
+    return bumped_release unless current_version.prerelease?
+    return current_version.release.to_s if release_kind == bump_kind
+
+    raise Thor::Error, "#{current_version_string} leads up to a #{release_kind} release, so the bump must be #{release_kind}, not #{bump_kind}"
+  end
+
+  def prerelease_string
+    return unless options.pre?
+
+    label, number = current_version.segments.drop(3)
+    "#{options[:pre]}.#{label == options[:pre] ? number.to_i + 1 : 1}"
+  end
+
+  def bumped_release
+    major, minor, patch = current_version.segments
+    case bump_kind
+    when :major then [major + 1, 0, 0]
+    when :minor then [major, minor + 1, 0]
+    else [major, minor, patch + 1]
+    end.join('.')
+  end
+
+  def bump_kind = %i[major patch].find { options[_1] } || :minor
+
+  def release_kind
+    _, minor, patch = current_version.release.segments
+    if patch.nonzero? then :patch
+    elsif minor.nonzero? then :minor
+    else :major
     end
   end
 
-  # Gem::Version#bump always increments the second to last segment only, so we need to append a segment to do a patch bump correctly
-  def current_version
-    Gem::Version.new(options.patch? ? "#{current_version_string}.0" : current_version_string)
-  end
+  def current_version = Gem::Version.new(current_version_string)
 
   def current_version_string
     @current_version_string ||= file_paths.map { |path| version_in(path) }.compact.first or
@@ -85,7 +117,7 @@ class VersionBumper < Thor::Group
 
   class << self
     def exit_on_failure? = true
-    def banner = 'version_bumper.rb [VERSION_FILE_GLOB] [--patch|--major|--version VERSION]'
+    def banner = 'version_bumper.rb [VERSION_FILE_GLOB] [--patch|--major|--version VERSION] [--pre LABEL]'
     def desc = 'Bump the VERSION constant and/or the version key in package.json'
   end
 end

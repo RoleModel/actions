@@ -8,6 +8,14 @@ inputs:
       One of `major`, `minor`, `patch`, or an explicit version (e.g. `2.0.0.rc1`).
     required: true
 
+  prerelease:
+    description: >
+      Prerelease label (e.g. `alpha`, `beta`, `rc`). From a release, starts `<bumped>.<label>.1`. From a prerelease,
+      `bump` must be the kind that started it; the same label counts up, a later one starts at 1, and a blank label
+      releases it.
+    required: false
+    default: ''
+
   version-file:
     description: >
       File holding the version, either as a `VERSION = "x.y.z"` constant or a `"version": "x.y.z"` key.
@@ -23,6 +31,7 @@ runs:
       shell: bash
       env:
         BUMP: ${{ inputs.bump }}
+        PRERELEASE: ${{ inputs.prerelease }}
         VERSION_FILE: ${{ inputs.version-file }}
       run: |
         gem install thor --user-install --conservative --no-document --silent
@@ -30,7 +39,7 @@ runs:
           major|minor|patch) flag="--$BUMP" ;;
           *) flag="--version=$BUMP" ;;
         esac
-        ruby "$GITHUB_ACTION_PATH/version_bumper.rb" ${VERSION_FILE:+"$VERSION_FILE"} "$flag"
+        ruby "$GITHUB_ACTION_PATH/version_bumper.rb" ${VERSION_FILE:+"$VERSION_FILE"} "$flag" ${PRERELEASE:+--pre="$PRERELEASE"}
 
 outputs:
   version:

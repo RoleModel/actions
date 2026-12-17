@@ -12,6 +12,13 @@ on:
         type: string
         default: minor
 
+      prerelease:
+        description: >
+          Prerelease label (e.g. `alpha`, `beta`, `rc`) for the bumped version. From a prerelease, `bump-type` must be
+          the kind that started it; a blank label releases it.
+        type: string
+        default: ''
+
       changelog:
         description: >
           Changelog bullets, separated by `$>` or newlines, placed above any Unreleased notes. Blank uses just those
@@ -86,6 +93,7 @@ jobs:
         id: bump
         with:
           bump: ${{ inputs.bump-type }}
+          prerelease: ${{ inputs.prerelease }}
           version-file: ${{ inputs.version-file }}
 
       - name: Update Gemfile.lock
