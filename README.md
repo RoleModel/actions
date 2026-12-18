@@ -145,6 +145,7 @@ jobs:
 ### Secrets
 
 - `app-private-key`: Private key of the GitHub App. Default: `secrets.RMS_VERSION_MANAGER_CERT`
+- `BUNDLE_RUBYGEMS__PKG__GITHUB__COM`: Credential for the RoleModel RubyGems package registry, needed when the Gemfile installs from it. `secrets: inherit` passes it along
 
 The defaults are the org's Version Manager App, which must be installed on the repository, with the org secret visible to it. A reusable workflow only sees the secrets it's handed, so the default key needs `secrets: inherit`, which passes the caller's secrets along. A repository with its own App passes both `app-client-id` and `app-private-key` instead.
 
