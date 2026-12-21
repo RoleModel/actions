@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.20.0] Dec 21, 2026
+
+- `release.yml` passes `ROLEMODEL_PACKAGE_REPO_READ_TOKEN` to bundler, so a gem that installs from the RoleModel package registry can be bumped and published
+
 ## [v3.19.0] Dec 17, 2026
 
 - Add Prerelease Support for RubyGems (#57)
@@ -168,6 +172,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.20.0]: https://github.com/RoleModel/actions/releases/tag/v3.20.0
 [v3.19.0]: https://github.com/RoleModel/actions/releases/tag/v3.19.0
 [v3.18.0]: https://github.com/RoleModel/actions/releases/tag/v3.18.0
 [v3.17.2]: https://github.com/RoleModel/actions/releases/tag/v3.17.2
