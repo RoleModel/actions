@@ -63,6 +63,9 @@ on:
         description: >
           Private key of the GitHub App. Default `secrets.RMS_VERSION_MANAGER_CERT`, which needs `secrets: inherit`.
         required: false
+      ROLEMODEL_PACKAGE_REPO_READ_TOKEN:
+        description: Read token for the RoleModel RubyGems package registry, for a Gemfile that installs from it.
+        required: false
 
 jobs:
   bump:
@@ -73,6 +76,7 @@ jobs:
       contents: read # pushes with the App token
     env:
       BUNDLE_FROZEN: 'false' # the version change has to reach Gemfile.lock
+      BUNDLE_RUBYGEMS__PKG__GITHUB__COM: ${{ secrets.ROLEMODEL_PACKAGE_REPO_READ_TOKEN }}
     steps:
       - uses: actions/create-github-app-token@v3
         id: app-token
@@ -138,6 +142,8 @@ jobs:
     if: inputs.publish-gem
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      BUNDLE_RUBYGEMS__PKG__GITHUB__COM: ${{ secrets.ROLEMODEL_PACKAGE_REPO_READ_TOKEN }}
     permissions:
       contents: write # `rake release` pushes the tag, which already exists
       id-token: write
