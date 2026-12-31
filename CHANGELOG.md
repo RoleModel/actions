@@ -1,5 +1,9 @@
 # RoleModel/actions
 
+## [v3.20.1] Dec 31, 2026
+
+- `rails-ci.yml` accepts an optional `SECRET_KEY_BASE` secret and defaults it to `test-key`, so Rails processes that start in parallel no longer race to create `tmp/local_secret.txt`.
+
 ## [v3.20.0] Dec 21, 2026
 
 - `release.yml` passes `ROLEMODEL_PACKAGE_REPO_READ_TOKEN` to bundler, so a gem that installs from the RoleModel package registry can be bumped and published
@@ -172,6 +176,7 @@ New Composite Actions:
 - Add `test-cleanup` action to save logs
 - Add `test-runtime-analyzer` action to post test runtimes
 
+[v3.20.1]: https://github.com/RoleModel/actions/releases/tag/v3.20.1
 [v3.20.0]: https://github.com/RoleModel/actions/releases/tag/v3.20.0
 [v3.19.0]: https://github.com/RoleModel/actions/releases/tag/v3.19.0
 [v3.18.0]: https://github.com/RoleModel/actions/releases/tag/v3.18.0
