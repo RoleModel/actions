@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { exec as actionsExec } from '@actions/exec'
+import { getExecOutput } from '@actions/exec'
 import StagingAutoMerge from '../src/staging-auto-merge.js'
 import MergeDrivers from '../src/merge-drivers.js'
 
@@ -126,13 +126,26 @@ describe('merging with configured drivers', () => {
       scriptDir,
     })
     stagingAutoMerge.exec = (command, args, options = {}) =>
-      actionsExec(command, args, { ...options, cwd: repo, env, silent: true })
+      getExecOutput(command, args, { ...options, cwd: repo, env, silent: true })
     stagingAutoMerge.mergeDrivers.validate()
     await stagingAutoMerge.mergeDrivers.install()
   }
 
-  // The same merge the action runs for each pull request.
-  const squashMerge = (branch) => git('merge', `${branch}`, '--squash', '--verbose').status === 0
+  // Merges branch into HEAD the way the action does, without touching the working tree.
+  const mergeTree = (branch) => {
+    const { status, stdout } = git('merge-tree', '--write-tree', 'HEAD', branch)
+    return { clean: status === 0, tree: stdout.split('\n')[0].trim() }
+  }
+
+  // The same merge the action runs for each pull request: commits the merged tree onto HEAD when it's clean.
+  const squashMerge = (branch) => {
+    const { clean, tree } = mergeTree(branch)
+    if (!clean) return false
+
+    const commit = git$('commit-tree', tree, '-p', 'HEAD', '-m', `Merge ${branch}`).trim()
+    git$('reset', '-q', '--hard', commit)
+    return true
+  }
 
   beforeEach(() => {
     repo = mkdtempSync(join(tmpdir(), 'staging-auto-merge-repo-'))
@@ -189,7 +202,7 @@ describe('merging with configured drivers', () => {
       })
     })
 
-    it('stops the merge with conflict markers around a real conflict only', async () => {
+    it('leaves conflict markers around a real conflict only', async () => {
       git$('checkout', '-qb', 'first')
       commitSchema('2026_02_01_000000', 'accounts', 'members', 'people', 'users')
       git$('checkout', '-q', 'main')
@@ -198,8 +211,9 @@ describe('merging with configured drivers', () => {
       git$('checkout', '-q', 'first')
       await configure('railsschema')
 
-      expect(squashMerge('second')).toBe(false)
-      const schema = read('db/schema.rb')
+      const { clean, tree } = mergeTree('second')
+      expect(clean).toBe(false)
+      const schema = git$('show', `${tree}:db/schema.rb`)
       expect(schema).toContain('define(version: 2026_03_01_000000)')
       expect(schema).toContain('<<<<<<< db/schema.rb (ours)')
       expect(schema).toContain('>>>>>>> db/schema.rb (theirs)')
