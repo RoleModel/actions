@@ -72,6 +72,9 @@ on:
       RAILS_MASTER_KEY:
         description: Rails master key for decrypting credentials
         required: false
+      SECRET_KEY_BASE:
+        description: Rails secret key base. Defaults to test-key.
+        required: false
       BUNDLE_RUBYGEMS__PKG__GITHUB__COM:
         description: Credential for the RoleModel RubyGems package registry
         required: false
@@ -103,6 +106,7 @@ jobs:
       contents: read
     env:
       RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+      SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE || 'test-key' }}
       BUNDLE_RUBYGEMS__PKG__GITHUB__COM: ${{ secrets.BUNDLE_RUBYGEMS__PKG__GITHUB__COM || secrets.GITHUB_TOKEN }}
 
     services:

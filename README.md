@@ -243,6 +243,7 @@ steps:
 ### Secrets
 
 - `RAILS_MASTER_KEY`: Rails master key for decrypting credentials
+- `SECRET_KEY_BASE`: Rails secret key base. It takes precedence over the `secret_key_base` in an app's credentials. Default: `test-key`
 - `BUNDLE_RUBYGEMS__PKG__GITHUB__COM`: Credential for the RoleModel RubyGems package registry
 - `extra_secrets`: Additional secret environment variables, one KEY=VALUE per line (same shape as `extra_env`). Pass real secret values through here, referencing the caller's own secrets context on the right-hand side of each line.
 
