@@ -1,7 +1,10 @@
 import { exec as actionsExec } from '@actions/exec'
+import MergeDrivers from './merge-drivers.js'
 
 export default class StagingAutoMerge {
-  constructor(octokit, primaryBranch, repo, logger = console) {
+  // mergeDrivers is the merge-drivers input; scriptDir is where custom driver
+  // scripts are written.
+  constructor(octokit, primaryBranch, repo, logger = console, { mergeDrivers = '', scriptDir } = {}) {
     if (!primaryBranch) {
       throw new Error('Primary branch is required.')
     }
@@ -14,12 +17,15 @@ export default class StagingAutoMerge {
     this.logger = logger
     this.primaryBranch = primaryBranch
     this.repo = repo
+    this.mergeDrivers = new MergeDrivers(mergeDrivers, { runner: this, logger, scriptDir })
   }
 
   async run() {
+    this.mergeDrivers.validate()
     await this.validateStagingLabel()
     await this.configureGitUser()
     await this.resetToPrimaryBranch()
+    await this.mergeDrivers.install()
     await this.mergeStagedPullRequests()
     await this.pushChanges()
     await this.cleanupClosedPullRequests()
@@ -113,6 +119,18 @@ export default class StagingAutoMerge {
 
   async exec(command, args, options) {
     return actionsExec(command, args, options)
+  }
+
+  async execOutput(command, args) {
+    let output = ''
+    await this.exec(command, args, {
+      listeners: {
+        stdout: (data) => {
+          output += data.toString()
+        },
+      },
+    })
+    return output
   }
 
   extractFilenamesFromConflicts(logText) {

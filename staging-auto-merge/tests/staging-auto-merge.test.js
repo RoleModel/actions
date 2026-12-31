@@ -43,6 +43,15 @@ describe('StagingAutoMerge', () => {
   })
 
   describe('run', () => {
+    it('rejects invalid merge drivers before touching git or GitHub', async () => {
+      const stagingAutoMerge = new StagingAutoMerge(octokit, primaryBranch, repo, logger, { mergeDrivers: 'nope' })
+      stagingAutoMerge.exec = vi.fn()
+
+      await expect(stagingAutoMerge.run()).rejects.toThrow(/Unknown built-in merge driver "nope"/)
+      expect(stagingAutoMerge.exec).not.toHaveBeenCalled()
+      expect(octokit.paginate).not.toHaveBeenCalled()
+    })
+
     it('merges staging pull requests and cleans up closed pull request labels', async () => {
       const openPulls = [
         {
