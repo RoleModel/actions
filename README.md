@@ -250,6 +250,8 @@ steps:
 
 The workflow sets `PGHOST`, `PGUSER` and `PGPASSWORD` for the Postgres service, and the `pg` gem reads them whenever `database.yml` leaves the host, username or password unset. So a stock `rails new` `database.yml` connects with no CI-specific block. `POSTGRES_USER` and `POSTGRES_PASSWORD` are still set for apps whose `database.yml` reads them.
 
+The workflow sets `SECRET_KEY_BASE` to `test-key`. To use a different value, pass `SECRET_KEY_BASE` through `extra_env` or `extra_secrets`. `SECRET_KEY_BASE` takes precedence over the `secret_key_base` in an app's encrypted credentials.
+
 `project-stats` is a built-in input (default `true`) that publishes its own "Project Stats" GitHub check as part of the job. Callers of `rails-ci.yml` get this for free and don't need the separate standalone `project-stats` job shown in the composite-action example below.
 
 ### Example ci.yml (basic)
