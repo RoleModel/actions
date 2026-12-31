@@ -243,14 +243,13 @@ steps:
 ### Secrets
 
 - `RAILS_MASTER_KEY`: Rails master key for decrypting credentials
+- `SECRET_KEY_BASE`: Rails secret key base. It takes precedence over the `secret_key_base` in an app's credentials. Default: `test-key`
 - `BUNDLE_RUBYGEMS__PKG__GITHUB__COM`: Credential for the RoleModel RubyGems package registry
 - `extra_secrets`: Additional secret environment variables, one KEY=VALUE per line (same shape as `extra_env`). Pass real secret values through here, referencing the caller's own secrets context on the right-hand side of each line.
 
 `extra_env` and `extra_secrets` exist for the same reason (app-specific env vars the workflow doesn't already name), but land differently: `extra_env` is a `with:` input, evaluated before the caller's `secrets:` context is in scope, so it can only carry non-secret `KEY=VALUE` lines. `extra_secrets` is a real `secrets:` value, so it's the one to use for anything sensitive — reference the caller's own secrets on the right-hand side, e.g. `STRIPE_PRIVATE_KEY=${{ secrets.STRIPE_PRIVATE_KEY }}`.
 
 The workflow sets `PGHOST`, `PGUSER` and `PGPASSWORD` for the Postgres service, and the `pg` gem reads them whenever `database.yml` leaves the host, username or password unset. So a stock `rails new` `database.yml` connects with no CI-specific block. `POSTGRES_USER` and `POSTGRES_PASSWORD` are still set for apps whose `database.yml` reads them.
-
-The workflow sets `SECRET_KEY_BASE` to `test-key`. To use a different value, pass `SECRET_KEY_BASE` through `extra_env` or `extra_secrets`. `SECRET_KEY_BASE` takes precedence over the `secret_key_base` in an app's encrypted credentials.
 
 `project-stats` is a built-in input (default `true`) that publishes its own "Project Stats" GitHub check as part of the job. Callers of `rails-ci.yml` get this for free and don't need the separate standalone `project-stats` job shown in the composite-action example below.
 
